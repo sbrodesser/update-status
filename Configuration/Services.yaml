@@ -1,0 +1,17 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  Sbrodesser\UpdateStatus\:
+    resource: '../Classes/*'
+    exclude: '../Classes/Domain/Dto/*'
+
+  Sbrodesser\UpdateStatus\Service\VersionService:
+    public: true
+
+  Sbrodesser\UpdateStatus\Configuration\ExtensionSettings:
+    factory: ['Sbrodesser\UpdateStatus\Configuration\ExtensionSettings', 'fromExtensionConfiguration']
+    arguments:
+      - '@TYPO3\CMS\Core\Configuration\ExtensionConfiguration'

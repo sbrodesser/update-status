@@ -1,0 +1,8 @@
+# Not part of the Composer dist package (Packagist / GitHub archives).
+# The TER package excludes Build/, Tests/ and dot files via typo3/tailor.
+/.editorconfig export-ignore
+/.gitattributes export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/Build export-ignore
+/Tests export-ignore

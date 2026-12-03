@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<xliff
+	xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+	<file source-language="en" target-language="de" datatype="plaintext" original="EXT:update_status/Resources/Private/Language/locallang.xlf" date="2026-11-30T12:00:00Z" product-name="update_status">
+		<header/>
+		<body>
+			<trans-unit id="status.upToDate" resname="status.upToDate">
+				<source>Version up to date</source>
+				<target>Version aktuell</target>
+			</trans-unit>
+			<trans-unit id="status.outdated" resname="status.outdated">
+				<source>Update %s available</source>
+				<target>Update %s verfügbar</target>
+			</trans-unit>
+			<trans-unit id="status.unknown" resname="status.unknown">
+				<source>Update status unknown, last check: %s</source>
+				<target>Update-Status unbekannt, letzte Prüfung: %s</target>
+			</trans-unit>
+			<trans-unit id="status.remainingDays" resname="status.remainingDays">
+				<source>Support for %d more days</source>
+				<target>Noch %d Tage Support</target>
+			</trans-unit>
+			<trans-unit id="status.noSecuritySupport" resname="status.noSecuritySupport">
+				<source>This system no longer receives security updates!</source>
+				<target>Dieses System erhält keine Sicherheitsupdates mehr!</target>
+			</trans-unit>
+			<trans-unit id="dropdown.latestRelease" resname="dropdown.latestRelease">
+				<source>Latest version</source>
+				<target>Neueste Version</target>
+			</trans-unit>
+			<trans-unit id="dropdown.securitySupport" resname="dropdown.securitySupport">
+				<source>Support</source>
+				<target>Support</target>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>

@@ -1,0 +1,36 @@
+# cat=api; type=string; label=API base URL: Only HTTPS without user and password, otherwise the default is used
+apiBaseUrl = https://get.typo3.org/api/v1/
+# cat=api; type=string; label=Major versions endpoint (relative to the base URL)
+majorEndpoint = major/
+# cat=api; type=string; label=Latest release endpoint: {major} is replaced by the major version, e.g. 14
+latestReleaseEndpoint = major/{major}/release/latest
+# cat=api; type=string; label=Release endpoint: {version} is replaced by the installed version, used to detect ELTS releases
+releaseEndpoint = release/{version}
+# cat=api; type=int+; label=HTTP timeout in seconds (1 to 30)
+httpTimeout = 3
+# cat=update; type=int+; label=Refresh interval for latest releases in seconds (default is one day, at least 60)
+releaseRefreshInterval = 86400
+# cat=update; type=int+; label=Refresh interval for major version data in seconds (default is one week, at least 60)
+majorRefreshInterval = 604800
+# cat=update; type=int+; label=Wait time after a failed request in seconds (at least 60)
+retryInterval = 3600
+# cat=update; type=boolean; label=Refresh on backend load: Fetches outdated data when the backend is opened (in addition to the command update-status:update)
+lazyRefresh = 1
+# cat=update; type=boolean; label=Fetch other supported versions: Also fetches the latest releases of the other major versions with support or ELTS (for extensions that show them, not needed for the backend)
+fetchSupportedVersions = 0
+# cat=backend; type=options[Header (next to the TYPO3 version)=header,System information dropdown=dropdown,Header and dropdown=both,None=none]; label=Display in the backend
+backendDisplay = header
+# cat=backend; type=boolean; label=Show remaining days with priority bugfixes
+showRemainingDays = 1
+# cat=backend; type=boolean; label=Show for all backend users (default is administrators only)
+headerForAllUsers = 0
+# cat=backend; type=int; label=Highlight remaining days as warning from this number of days: The icon changes from green to orange then
+warningThresholdDays = 90
+# cat=texts; type=string; label=Text if up to date: Leave empty to use the language file
+upToDateText =
+# cat=texts; type=string; label=Text if outdated: %s is replaced by the latest release. Leave empty to use the language file
+outdatedText =
+# cat=texts; type=string; label=Text for remaining days: %d is replaced by the number of days. Leave empty to use the language file
+remainingDaysText =
+# cat=texts; type=string; label=Warning without security updates: %s is replaced by the major version. Leave empty to use the language file
+warningText =

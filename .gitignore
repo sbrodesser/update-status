@@ -1,0 +1,7 @@
+/.Build/
+/vendor/
+/composer.lock
+/tailor-version-artefact/
+/tailor-version-upload/
+.idea/
+.DS_Store

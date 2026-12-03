@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * This file is part of the "update_status" Extension for TYPO3 CMS.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE.txt file that was distributed with this source code.
+ */
+
+namespace Sbrodesser\UpdateStatus\Tests\Functional\Service;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use Sbrodesser\UpdateStatus\Service\LabelService;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+
+final class LabelServiceTest extends FunctionalTestCase
+{
+    protected array $testExtensionsToLoad = [
+        'sbrodesser/update-status',
+    ];
+
+    /**
+     * @return iterable<string, array{string, string|int|null, string, string}>
+     */
+    public static function labelDataProvider(): iterable
+    {
+        yield 'up to date' => ['status.upToDate', null, 'Version up to date', 'Version aktuell'];
+        yield 'outdated' => ['status.outdated', '14.3.12', 'Update 14.3.12 available', 'Update 14.3.12 verfügbar'];
+        yield 'unknown' => [
+            'status.unknown',
+            '2026-11-20',
+            'Update status unknown, last check: 2026-11-20',
+            'Update-Status unbekannt, letzte Prüfung: 2026-11-20',
+        ];
+        yield 'remaining days' => ['status.remainingDays', 90, 'Support for 90 more days', 'Noch 90 Tage Support'];
+        yield 'no support' => [
+            'status.noSecuritySupport',
+            '14',
+            'This system no longer receives security updates!',
+            'Dieses System erhält keine Sicherheitsupdates mehr!',
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('labelDataProvider')]
+    public function labelIsShownInLanguageOfBackendUser(string $key, string|int|null $argument, string $english, string $german): void
+    {
+        $subject = $this->get(LabelService::class);
+
+        unset($GLOBALS['LANG']);
+        self::assertSame($english, $subject->format($key, '', $argument));
+
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->create('de');
+        self::assertSame($german, $subject->format($key, '', $argument));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function labelReferenceDataProvider(): iterable
+    {
+        yield 'latest release' => ['dropdown.latestRelease', 'Latest version'];
+        yield 'security support' => ['dropdown.securitySupport', 'Support'];
+    }
+
+    #[Test]
+    #[DataProvider('labelReferenceDataProvider')]
+    public function labelReferenceCanBeResolved(string $key, string $expected): void
+    {
+        $languageService = $this->get(LanguageServiceFactory::class)->create('default');
+
+        self::assertSame($expected, $languageService->sL($this->get(LabelService::class)->labelReference($key)));
+    }
+}

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<xliff
+	xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+	<file source-language="en" datatype="plaintext" original="EXT:update_status/Resources/Private/Language/locallang.xlf" date="2026-11-30T12:00:00Z" product-name="update_status">
+		<header/>
+		<body>
+			<trans-unit id="status.upToDate" resname="status.upToDate">
+				<source>Version up to date</source>
+			</trans-unit>
+			<trans-unit id="status.outdated" resname="status.outdated">
+				<source>Update %s available</source>
+			</trans-unit>
+			<trans-unit id="status.unknown" resname="status.unknown">
+				<source>Update status unknown, last check: %s</source>
+			</trans-unit>
+			<trans-unit id="status.remainingDays" resname="status.remainingDays">
+				<source>Support for %d more days</source>
+			</trans-unit>
+			<trans-unit id="status.noSecuritySupport" resname="status.noSecuritySupport">
+				<source>This system no longer receives security updates!</source>
+			</trans-unit>
+			<trans-unit id="dropdown.latestRelease" resname="dropdown.latestRelease">
+				<source>Latest version</source>
+			</trans-unit>
+			<trans-unit id="dropdown.securitySupport" resname="dropdown.securitySupport">
+				<source>Support</source>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>
