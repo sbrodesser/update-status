@@ -1,0 +1,19 @@
+# PHPStan configuration of the extension, used by its GitHub Actions and by bin/ext of the development system.
+# phpVersion follows the lowest PHP version in composer.json (require.php).
+# Add Build/phpstan-baseline.neon to "includes" if a baseline is needed.
+parameters:
+	level: max
+	phpVersion: 80200
+	paths:
+		- ../
+	excludePaths:
+		analyseAndScan:
+			# TER metadata, filled into $EM_CONF[$_EXTKEY] by the extension manager
+			- ../ext_emconf.php
+			- ../Build/*
+			- ../.Build/*
+			- ../vendor/*
+			# TYPO3 application directories a standalone installation creates in the extension root
+			- ../config/*
+			- ../var/*
+	tmpDir: ../.Build/cache/phpstan

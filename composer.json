@@ -1,0 +1,72 @@
+{
+	"name": "sbrodesser/update-status",
+	"description": "Shows the latest TYPO3 update and the remaining support period for the installed TYPO3 version in the backend. Provides information about releases and support periods of TYPO3 major versions via a PHP API.",
+	"license": "GPL-2.0-or-later",
+	"type": "typo3-cms-extension",
+	"keywords": [
+		"TYPO3",
+		"extension",
+		"backend",
+		"security",
+		"update",
+		"LTS",
+		"support"
+	],
+	"authors": [
+		{
+			"name": "Serjosha Brodesser",
+			"homepage": "https://www.sbrodesser.de/",
+			"role": "Developer"
+		}
+	],
+	"require": {
+		"php": "~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0",
+		"typo3/cms-backend": "^13.4 || ^14.3",
+		"typo3/cms-core": "^13.4 || ^14.3"
+	},
+	"require-dev": {
+		"phpstan/extension-installer": "^1.4",
+		"phpstan/phpstan": "^2.3",
+		"phpstan/phpstan-phpunit": "^2.0",
+		"phpstan/phpstan-strict-rules": "^2.0",
+		"phpunit/phpunit": "^11.5 || ^12.1 || ^13.0",
+		"saschaegerer/phpstan-typo3": "^2.1.1 || ^3.1",
+		"typo3/cms-reports": "^13.4 || ^14.3",
+		"typo3/testing-framework": "^8.3 || ^9.6"
+	},
+	"suggest": {
+		"typo3/cms-reports": "Reports the update status in the status report and in its notification email",
+		"typo3/cms-scheduler": "Runs the command update-status:update regularly"
+	},
+	"autoload": {
+		"psr-4": {
+			"Sbrodesser\\UpdateStatus\\": "Classes"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"Sbrodesser\\UpdateStatus\\Tests\\": "Tests/"
+		}
+	},
+	"config": {
+		"allow-plugins": {
+			"phpstan/extension-installer": true,
+			"typo3/class-alias-loader": true,
+			"typo3/cms-composer-installers": true
+		},
+		"bin-dir": ".Build/bin",
+		"sort-packages": true,
+		"vendor-dir": ".Build/vendor"
+	},
+	"extra": {
+		"typo3/cms": {
+			"Package": {
+				"providesPackages": {}
+			},
+			"app-dir": ".Build",
+			"extension-key": "update_status",
+			"version": "0.9.0",
+			"web-dir": ".Build/public"
+		}
+	}
+}

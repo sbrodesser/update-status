@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * This file is part of the "update_status" Extension for TYPO3 CMS.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE.txt file that was distributed with this source code.
+ */
+
+namespace Sbrodesser\UpdateStatus\Service;
+
+use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
+use Sbrodesser\UpdateStatus\Domain\Dto\InstalledVersionStatus;
+use Sbrodesser\UpdateStatus\Domain\Dto\ReleaseState;
+use Sbrodesser\UpdateStatus\Domain\Dto\SupportState;
+
+/**
+ * Builds the badges shown next to the TYPO3 version in the backend header.
+ *
+ * @internal
+ */
+readonly class BackendBadgeBuilder
+{
+    public const STATE_INFO = 'info';
+    public const STATE_SUCCESS = 'success';
+    public const STATE_WARNING = 'warning';
+    public const STATE_DANGER = 'danger';
+
+    public function __construct(
+        private ExtensionSettings $settings,
+        private StatusTexts $texts,
+    ) {}
+
+    /**
+     * Without a known latest release, no badges are shown at all, because the support period alone is misleading.
+     * Without regular support, "up to date" is left out: it would play down the warning, and in the ELTS period it is
+     * unknown whether the installation receives ELTS releases.
+     *
+     * @return list<array{text: string, state: string}>
+     */
+    public function build(InstalledVersionStatus $status): array
+    {
+        if ($status->releaseState() === ReleaseState::Unknown) {
+            return [];
+        }
+        return array_values(array_filter([$this->releaseBadge($status), $this->supportBadge($status)]));
+    }
+
+    /**
+     * @return list<array{text: string, state: string}>
+     */
+    public function buildForMissingData(): array
+    {
+        return [['text' => $this->texts->noDataText(), 'state' => self::STATE_WARNING]];
+    }
+
+    /**
+     * @return array{text: string, state: string}|null
+     */
+    private function releaseBadge(InstalledVersionStatus $status): ?array
+    {
+        return match ($status->releaseState()) {
+            ReleaseState::Unverified => ['text' => $this->texts->unknownText($status), 'state' => self::STATE_WARNING],
+            ReleaseState::UpToDate => ['text' => $this->texts->upToDateText(), 'state' => self::STATE_SUCCESS],
+            ReleaseState::Outdated => ['text' => $this->texts->outdatedText($status), 'state' => self::STATE_DANGER],
+            ReleaseState::Unknown, ReleaseState::UpToDateWithoutSupport => null,
+        };
+    }
+
+    /**
+     * @return array{text: string, state: string}|null
+     */
+    private function supportBadge(InstalledVersionStatus $status): ?array
+    {
+        return match ($status->supportState()) {
+            SupportState::Elts => $this->settings->showRemainingDays
+                ? ['text' => $this->texts->eltsText($status), 'state' => self::STATE_INFO]
+                : null,
+            SupportState::Ended => ['text' => $this->texts->noSecuritySupportText($status), 'state' => self::STATE_DANGER],
+            SupportState::Active => $this->remainingDaysBadge($status),
+            SupportState::Unknown => null,
+        };
+    }
+
+    /**
+     * @return array{text: string, state: string}|null
+     */
+    private function remainingDaysBadge(InstalledVersionStatus $status): ?array
+    {
+        if (!$this->settings->showRemainingDays || $status->remainingDays === null) {
+            return null;
+        }
+        $state = $this->settings->isBelowWarningThreshold($status->remainingDays) ? self::STATE_WARNING : self::STATE_SUCCESS;
+        return ['text' => $this->texts->remainingDaysText($status->remainingDays), 'state' => $state];
+    }
+}

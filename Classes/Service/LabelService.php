@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * This file is part of the "update_status" Extension for TYPO3 CMS.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE.txt file that was distributed with this source code.
+ */
+
+namespace Sbrodesser\UpdateStatus\Service;
+
+use TYPO3\CMS\Core\Localization\LanguageService;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+
+/**
+ * @internal
+ */
+readonly class LabelService
+{
+    private const LANGUAGE_FILE = 'LLL:EXT:update_status/Resources/Private/Language/locallang.xlf:';
+
+    public function __construct(
+        private LanguageServiceFactory $languageServiceFactory,
+    ) {}
+
+    /**
+     * Replaces %s and %d in the configured text or, if empty, in the label of the language file.
+     * Configured texts can contain other percent signs, so sprintf() is not suitable.
+     */
+    public function format(string $key, string $configuredText = '', string|int|null $argument = null): string
+    {
+        $text = $configuredText;
+        if ($text === '') {
+            $text = $this->getLanguageService()->sL(self::LANGUAGE_FILE . $key);
+        }
+        return $argument === null ? $text : strtr($text, ['%s' => (string)$argument, '%d' => (string)$argument]);
+    }
+
+    /**
+     * Medium date in the locale of the backend user, e.g. "Apr 30, 2030" or "30.04.2030".
+     * Formatted in the time zone of the date, so midnight of the API stays on its day.
+     */
+    public function formatDate(\DateTimeImmutable $date): string
+    {
+        $locale = (string)($this->getLanguageService()->getLocale() ?? 'en');
+        $formatter = new \IntlDateFormatter(
+            $locale === 'C' ? 'en' : $locale,
+            \IntlDateFormatter::MEDIUM,
+            \IntlDateFormatter::NONE,
+            $date->getTimezone(),
+        );
+        $formatted = $formatter->format($date);
+        return is_string($formatted) && $formatted !== '' ? $formatted : $date->format('Y-m-d');
+    }
+
+    public function labelReference(string $key): string
+    {
+        return self::LANGUAGE_FILE . $key;
+    }
+
+    private function getLanguageService(): LanguageService
+    {
+        $languageService = $GLOBALS['LANG'] ?? null;
+        return $languageService instanceof LanguageService ? $languageService : $this->languageServiceFactory->create('default');
+    }
+}

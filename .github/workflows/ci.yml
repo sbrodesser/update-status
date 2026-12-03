@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: 'TYPO3 ${{ matrix.typo3 }}, PHP ${{ matrix.php }}, ${{ matrix.dependencies }} dependencies'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - typo3: '^13.4'
+            php: '8.2'
+            dependencies: lowest
+          - typo3: '^13.4'
+            php: '8.2'
+            dependencies: highest
+          - typo3: '^13.4'
+            php: '8.3'
+            dependencies: highest
+          - typo3: '^13.4'
+            php: '8.4'
+            dependencies: highest
+          - typo3: '^14.3'
+            php: '8.2'
+            dependencies: lowest
+          - typo3: '^14.3'
+            php: '8.2'
+            dependencies: highest
+          - typo3: '^14.3'
+            php: '8.3'
+            dependencies: highest
+          - typo3: '^14.3'
+            php: '8.4'
+            dependencies: highest
+          - typo3: '^14.3'
+            php: '8.5'
+            dependencies: highest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite, intl
+          coverage: none
+          tools: composer:v2
+
+      - name: Require TYPO3
+        run: composer require --no-update --no-interaction "typo3/cms-core:${{ matrix.typo3 }}" "typo3/cms-backend:${{ matrix.typo3 }}"
+
+      - name: Install dependencies
+        uses: ramsey/composer-install@a8d0d959dab41457692a5e2041bd9b757a119e3f # 3.2.1
+        with:
+          dependency-versions: ${{ matrix.dependencies }}
+
+      - name: Lint PHP
+        run: find Classes Configuration Tests ext_emconf.php -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: PHPStan
+        run: .Build/bin/phpstan analyse -c Build/phpstan.neon --no-progress --memory-limit=1G
+
+      - name: Unit tests
+        run: .Build/bin/phpunit -c Build/phpunit/UnitTests.xml
+
+      - name: Functional tests
+        run: .Build/bin/phpunit -c Build/phpunit/FunctionalTests.xml
+  ci-passed:
+    name: CI passed
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.tests.result }}" = success

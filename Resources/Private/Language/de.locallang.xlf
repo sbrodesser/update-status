@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<xliff
+	xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+	<file source-language="en" target-language="de" datatype="plaintext" original="EXT:update_status/Resources/Private/Language/locallang.xlf" date="2026-11-30T12:00:00Z" product-name="update_status">
+		<header/>
+		<body>
+			<trans-unit id="status.upToDate" resname="status.upToDate">
+				<source>Version up to date</source>
+				<target>Version aktuell</target>
+			</trans-unit>
+			<trans-unit id="status.outdated" resname="status.outdated">
+				<source>Update %s available</source>
+				<target>Update %s verfügbar</target>
+			</trans-unit>
+			<trans-unit id="status.unknown" resname="status.unknown">
+				<source>Update status unknown, last check: %s</source>
+				<target>Update-Status unbekannt, letzte Prüfung: %s</target>
+			</trans-unit>
+			<trans-unit id="status.remainingDays" resname="status.remainingDays">
+				<source>%d days of updates</source>
+				<target>Noch %d Tage Updates</target>
+			</trans-unit>
+			<trans-unit id="status.eltsAvailable" resname="status.eltsAvailable">
+				<source>Paid ELTS support available until %s</source>
+				<target>Bezahlter ELTS-Support bis %s verfügbar</target>
+			</trans-unit>
+			<trans-unit id="status.noSecuritySupport" resname="status.noSecuritySupport">
+				<source>This system no longer receives security updates!</source>
+				<target>Dieses System erhält keine Sicherheitsupdates mehr!</target>
+			</trans-unit>
+			<trans-unit id="status.noData" resname="status.noData">
+				<source>No update data yet: schedule the command update-status:update</source>
+				<target>Noch keine Update-Daten: Befehl update-status:update im Scheduler einrichten</target>
+			</trans-unit>
+			<trans-unit id="report.noData.value" resname="report.noData.value">
+				<source>No data</source>
+				<target>Keine Daten</target>
+			</trans-unit>
+			<trans-unit id="report.outdatedData.message" resname="report.outdatedData.message">
+				<source>The command update-status:update has not fetched data for a while. Check the scheduler task and the log.</source>
+				<target>Der Befehl update-status:update hat seit einiger Zeit keine Daten abgerufen. Bitte Scheduler-Task und Log prüfen.</target>
+			</trans-unit>
+			<trans-unit id="report.installedVersion.message" resname="report.installedVersion.message">
+				<source>Installed version: %s</source>
+				<target>Installierte Version: %s</target>
+			</trans-unit>
+			<trans-unit id="report.release.unknown" resname="report.release.unknown">
+				<source>Unknown since %s</source>
+				<target>Unbekannt seit %s</target>
+			</trans-unit>
+			<trans-unit id="report.support.remainingDays" resname="report.support.remainingDays">
+				<source>%d days left</source>
+				<target>Noch %d Tage</target>
+			</trans-unit>
+			<trans-unit id="report.support.elts" resname="report.support.elts">
+				<source>ELTS until %s</source>
+				<target>ELTS bis %s</target>
+			</trans-unit>
+			<trans-unit id="report.support.ended" resname="report.support.ended">
+				<source>Ended</source>
+				<target>Beendet</target>
+			</trans-unit>
+			<trans-unit id="dropdown.latestRelease" resname="dropdown.latestRelease">
+				<source>Latest version</source>
+				<target>Neueste Version</target>
+			</trans-unit>
+			<trans-unit id="dropdown.securitySupport" resname="dropdown.securitySupport">
+				<source>Support</source>
+				<target>Support</target>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>

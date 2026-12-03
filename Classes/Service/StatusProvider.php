@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * This file is part of the "update_status" Extension for TYPO3 CMS.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE.txt file that was distributed with this source code.
+ */
+
+namespace Sbrodesser\UpdateStatus\Service;
+
+use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
+use Sbrodesser\UpdateStatus\Domain\Dto\InstalledVersionStatus;
+use Sbrodesser\UpdateStatus\Domain\Dto\MajorVersionData;
+use Sbrodesser\UpdateStatus\Domain\Dto\Release;
+use Sbrodesser\UpdateStatus\Storage\StatusStorage;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
+use TYPO3\CMS\Core\Information\Typo3Version;
+
+/**
+ * @internal
+ */
+readonly class StatusProvider
+{
+    private const MAX_DATA_AGE = 7 * 86400;
+
+    public function __construct(
+        private StatusStorage $storage,
+        private StatusCalculator $calculator,
+        private Typo3Version $typo3Version,
+        private Context $context,
+        private ExtensionSettings $settings,
+    ) {}
+
+    /**
+     * Null for development versions and as long as no data has been fetched.
+     *
+     * @throws AspectNotFoundException
+     */
+    public function getInstalledVersionStatus(): ?InstalledVersionStatus
+    {
+        $installedVersion = $this->typo3Version->getVersion();
+        if ($this->calculator->isDevelopmentVersion($installedVersion)) {
+            return null;
+        }
+        $majorVersionKey = $this->calculator->majorKey($installedVersion);
+        $latestRelease = $this->storage->getLatestRelease($majorVersionKey);
+        $majorVersion = $this->storage->getMajorVersion($majorVersionKey);
+        if (!$latestRelease instanceof Release && !$majorVersion instanceof MajorVersionData) {
+            return null;
+        }
+
+        $supportEnd = null;
+        $remainingDays = null;
+        $eltsEnd = null;
+        $eltsRemainingDays = null;
+        if ($majorVersion instanceof MajorVersionData && $this->calculator->isLtsRelease($installedVersion, $majorVersion)) {
+            $now = $this->now();
+            $supportEnd = $majorVersion->maintainedUntil;
+            $remainingDays = $this->calculator->remainingDays($supportEnd, $now);
+            $eltsEnd = $majorVersion->eltsUntil;
+            $eltsRemainingDays = $eltsEnd instanceof \DateTimeImmutable ? $this->calculator->remainingDays($eltsEnd, $now) : null;
+        }
+
+        return new InstalledVersionStatus(
+            $installedVersion,
+            $majorVersionKey,
+            $latestRelease,
+            $supportEnd,
+            $remainingDays,
+            $eltsEnd,
+            $eltsRemainingDays,
+            $this->outdatedCheckAt(),
+            $this->calculator->isSupersededMinorVersion($installedVersion, $majorVersion, $latestRelease),
+        );
+    }
+
+    /**
+     * True for a supported installation as long as the command update-status:update has never fetched any data.
+     */
+    public function isAwaitingFirstUpdate(): bool
+    {
+        $installedVersion = $this->typo3Version->getVersion();
+        if ($this->calculator->isDevelopmentVersion($installedVersion)) {
+            return false;
+        }
+        $majorVersionKey = $this->calculator->majorKey($installedVersion);
+        return $this->storage->getMajorVersions() === [] && !$this->storage->getLatestRelease($majorVersionKey) instanceof Release;
+    }
+
+    /**
+     * @throws AspectNotFoundException
+     */
+    private function outdatedCheckAt(): ?\DateTimeImmutable
+    {
+        $fetchedAt = $this->storage->getLatestReleasesFetchedAt();
+        $maxAge = max(self::MAX_DATA_AGE, 2 * $this->settings->releaseRefreshInterval);
+        $now = $this->now();
+        return $now->getTimestamp() - $fetchedAt > $maxAge ? $now->setTimestamp($fetchedAt) : null;
+    }
+
+    /**
+     * @throws AspectNotFoundException
+     */
+    private function now(): \DateTimeImmutable
+    {
+        $now = $this->context->getPropertyFromAspect('date', 'full');
+        return $now instanceof \DateTimeImmutable ? $now : new \DateTimeImmutable();
+    }
+}

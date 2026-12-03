@@ -1,0 +1,303 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * This file is part of the "update_status" Extension for TYPO3 CMS.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE.txt file that was distributed with this source code.
+ */
+
+namespace Sbrodesser\UpdateStatus\Service;
+
+use Psr\Log\LoggerInterface;
+use Sbrodesser\UpdateStatus\Api\Typo3ApiClient;
+use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
+use Sbrodesser\UpdateStatus\Domain\Dto\MajorVersionData;
+use Sbrodesser\UpdateStatus\Domain\Dto\Release;
+use Sbrodesser\UpdateStatus\Exception\ApiException;
+use Sbrodesser\UpdateStatus\Storage\StatusStorage;
+use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
+use TYPO3\CMS\Core\Information\Typo3Version;
+use TYPO3\CMS\Core\Locking\Exception\LockAcquireWouldBlockException;
+use TYPO3\CMS\Core\Locking\Exception\LockCreateException;
+use TYPO3\CMS\Core\Locking\LockFactory;
+use TYPO3\CMS\Core\Locking\LockingStrategyInterface;
+
+/**
+ * @internal
+ */
+readonly class UpdateService
+{
+    private const LOCK_ID = 'update_status_update';
+    private const MAX_RELEASE_REQUESTS = 10;
+    /**
+     * get.typo3.org lists about 25 major versions. All of them are parsed on each backend request.
+     */
+    private const MAX_MAJOR_VERSIONS_IN_RESPONSE = 100;
+    private const RETRY_INTERVAL_WITHOUT_DATA = 300;
+
+    public function __construct(
+        private Typo3ApiClient $apiClient,
+        private StatusStorage $storage,
+        private StatusCalculator $calculator,
+        private ExtensionSettings $settings,
+        private Typo3Version $typo3Version,
+        private Context $context,
+        private LockFactory $lockFactory,
+        private LoggerInterface $logger,
+        private CacheManager $cacheManager,
+        private float $maxDuration = 30.0,
+    ) {}
+
+    /**
+     * @throws ApiException
+     * @throws LockCreateException
+     */
+    public function update(bool $force = false): UpdateResult
+    {
+        $now = $this->now();
+        $updateMajorVersions = $force || $this->isMajorVersionDataStale($now);
+        if (!$updateMajorVersions && !$this->isReleaseDataStale($now)) {
+            return UpdateResult::Current;
+        }
+        if (!$force && $this->isWaitingForRetry($now)) {
+            return UpdateResult::WaitingForRetry;
+        }
+
+        // Set in advance, so errors that can't be caught here (e.g. the memory limit) wait for the retry interval as well
+        $this->storage->setLastErrorAt($now->getTimestamp());
+        $locker = $this->acquireLock();
+        if (!$locker instanceof LockingStrategyInterface) {
+            return UpdateResult::Locked;
+        }
+
+        $startedAt = microtime(true);
+        $majorVersionsChanged = false;
+        $releasesChanged = false;
+        try {
+            $majorVersionsChanged = $updateMajorVersions && $this->fetchMajorVersions($now);
+            $releasesChanged = $this->fetchLatestReleases($now, $startedAt);
+            $this->storage->setLastErrorAt(0);
+            return UpdateResult::Updated;
+        } catch (ApiException $exception) {
+            $logContext = ['message' => $exception->getMessage(), 'exception' => $exception];
+            $this->logger->warning('Updating TYPO3 release data failed: {message}', $logContext);
+            throw $exception;
+        } finally {
+            $locker->release();
+            // The major versions can be stored even if fetching the latest releases failed
+            if ($majorVersionsChanged || $releasesChanged) {
+                $this->cacheManager->flushCachesInGroupByTag('pages', VersionService::CACHE_TAG);
+            }
+        }
+    }
+
+    /**
+     * @return LockingStrategyInterface|null The acquired lock, null if another process holds it
+     * @throws LockCreateException
+     */
+    private function acquireLock(): ?LockingStrategyInterface
+    {
+        $lockMode = LockingStrategyInterface::LOCK_CAPABILITY_EXCLUSIVE | LockingStrategyInterface::LOCK_CAPABILITY_NOBLOCK;
+        $locker = $this->lockFactory->createLocker(self::LOCK_ID, $lockMode);
+        try {
+            return $locker->acquire($lockMode) ? $locker : null;
+        } catch (LockAcquireWouldBlockException) {
+            return null;
+        }
+    }
+
+    /**
+     * @return bool Whether the stored major versions changed
+     * @throws ApiException
+     */
+    private function fetchMajorVersions(\DateTimeImmutable $now): bool
+    {
+        $rawMajorVersions = $this->apiClient->fetchMajorVersions();
+        if (count($rawMajorVersions) > self::MAX_MAJOR_VERSIONS_IN_RESPONSE) {
+            $message = sprintf('Unexpected API response: More than %d major versions.', self::MAX_MAJOR_VERSIONS_IN_RESPONSE);
+            throw new ApiException($message, 1796299211);
+        }
+        $majorVersions = [];
+        foreach ($rawMajorVersions as $rawMajorVersion) {
+            $majorVersion = $this->parseApiData(static fn(): MajorVersionData => MajorVersionData::fromArray($rawMajorVersion));
+            if (isset($majorVersions[$majorVersion->key])) {
+                throw new ApiException(sprintf('Unexpected API response: TYPO3 %s is listed twice.', $majorVersion->key), 1796299210);
+            }
+            $majorVersions[$majorVersion->key] = $majorVersion->toArray();
+        }
+        return $this->storage->setMajorVersions(array_values($majorVersions), $now->getTimestamp());
+    }
+
+    /**
+     * @return bool Whether the stored releases changed
+     * @throws ApiException
+     */
+    private function fetchLatestReleases(\DateTimeImmutable $now, float $startedAt): bool
+    {
+        $ltsMajorVersions = $this->storedLtsMajorVersions();
+        $latestReleases = $this->storedReleasesOfUnsupportedVersions($ltsMajorVersions, $now);
+        foreach ($this->majorVersionKeysToFetch($ltsMajorVersions, $now) as $majorVersionKey) {
+            $this->assertWithinMaxDuration($startedAt);
+            $rawRelease = $this->apiClient->fetchLatestRelease($majorVersionKey);
+            if ($rawRelease === null) {
+                continue;
+            }
+            $latestReleases[$majorVersionKey] = $this->createRelease($rawRelease, $majorVersionKey)->toArray();
+        }
+
+        return $this->storage->setLatestReleases(
+            $latestReleases,
+            $this->typo3Version->getVersion(),
+            $now->getTimestamp(),
+            $this->settings->fetchSupportedVersions,
+        );
+    }
+
+    /**
+     * Only LTS versions are fetched in addition to the installed major version, and only if enabled.
+     *
+     * @return list<MajorVersionData>
+     */
+    private function storedLtsMajorVersions(): array
+    {
+        if (!$this->settings->fetchSupportedVersions) {
+            return [];
+        }
+        return array_values(array_filter(
+            $this->storage->getMajorVersions(),
+            static fn(MajorVersionData $majorVersion): bool => $majorVersion->isLts(),
+        ));
+    }
+
+    /**
+     * There are no new releases after the end of support, so the stored ones stay the latest.
+     *
+     * @param list<MajorVersionData> $ltsMajorVersions
+     * @return array<string, array<string, mixed>>
+     */
+    private function storedReleasesOfUnsupportedVersions(array $ltsMajorVersions, \DateTimeImmutable $now): array
+    {
+        $releases = [];
+        foreach ($ltsMajorVersions as $majorVersion) {
+            if ($this->calculator->isSupported($majorVersion, $now)) {
+                continue;
+            }
+            $storedRelease = $this->storage->getLatestRelease($majorVersion->key);
+            if ($storedRelease instanceof Release) {
+                $releases[$majorVersion->key] = $storedRelease->toArray();
+            }
+        }
+        return $releases;
+    }
+
+    /**
+     * The installed major version and the supported LTS versions.
+     *
+     * @param list<MajorVersionData> $ltsMajorVersions
+     * @return list<string>
+     */
+    private function majorVersionKeysToFetch(array $ltsMajorVersions, \DateTimeImmutable $now): array
+    {
+        $majorVersionKeys = [$this->installedMajorKey()];
+        foreach ($ltsMajorVersions as $majorVersion) {
+            if ($this->calculator->isSupported($majorVersion, $now)) {
+                $majorVersionKeys[] = $majorVersion->key;
+            }
+        }
+        return array_slice(array_values(array_unique($majorVersionKeys)), 0, self::MAX_RELEASE_REQUESTS);
+    }
+
+    /**
+     * Checked before each request, so the last one can exceed the limit by its own timeout.
+     *
+     * @throws ApiException
+     */
+    private function assertWithinMaxDuration(float $startedAt): void
+    {
+        if (microtime(true) - $startedAt > $this->maxDuration) {
+            throw new ApiException(sprintf('Requests took longer than %d seconds.', $this->maxDuration), 1796299207);
+        }
+    }
+
+    /**
+     * @param array<mixed> $rawRelease
+     * @throws ApiException
+     */
+    private function createRelease(array $rawRelease, string $majorVersionKey): Release
+    {
+        $release = $this->parseApiData(static fn(): Release => Release::fromArray($rawRelease));
+        if ($this->calculator->majorKey($release->version) !== $majorVersionKey) {
+            $message = sprintf('Unexpected API response: Release does not belong to TYPO3 %s.', $majorVersionKey);
+            throw new ApiException($message, 1796299202);
+        }
+        return $release;
+    }
+
+    /**
+     * Turns any exception of the factory, e.g. for a missing or invalid value, into an ApiException.
+     *
+     * @template T of object
+     * @param \Closure(): T $factory
+     * @return T
+     * @throws ApiException
+     */
+    private function parseApiData(\Closure $factory): object
+    {
+        try {
+            return $factory();
+        } catch (\Exception $exception) {
+            throw new ApiException('Unexpected API response: ' . $exception->getMessage(), 1764504106, $exception);
+        }
+    }
+
+    /**
+     * Without stored data nothing is shown, so the next attempt follows earlier.
+     */
+    private function isWaitingForRetry(\DateTimeImmutable $now): bool
+    {
+        $retryInterval = $this->settings->retryInterval;
+        if ($this->storage->getLatestReleasesFetchedAt() === 0) {
+            $retryInterval = min($retryInterval, self::RETRY_INTERVAL_WITHOUT_DATA);
+        }
+        $lastErrorAt = $this->storage->getLastErrorAt();
+        return $lastErrorAt > 0 && $now->getTimestamp() - $lastErrorAt < $retryInterval;
+    }
+
+    private function isMajorVersionDataStale(\DateTimeImmutable $now): bool
+    {
+        $age = $now->getTimestamp() - $this->storage->getMajorVersionsFetchedAt();
+        if ($age >= $this->settings->majorRefreshInterval) {
+            return true;
+        }
+        // e.g. after a TYPO3 major upgrade; the retry interval keeps unknown (development) majors from fetching on every call
+        $isInstalledMajorVersionKnown = $this->storage->getMajorVersion($this->installedMajorKey()) instanceof MajorVersionData;
+        return !$isInstalledMajorVersionKnown && $age >= $this->settings->retryInterval;
+    }
+
+    private function isReleaseDataStale(\DateTimeImmutable $now): bool
+    {
+        $age = $now->getTimestamp() - $this->storage->getLatestReleasesFetchedAt();
+        return $age >= $this->settings->releaseRefreshInterval
+            || !$this->storage->hasReleaseInformation($this->typo3Version->getVersion())
+            || $this->storage->includesSupportedVersions() !== $this->settings->fetchSupportedVersions;
+    }
+
+    private function installedMajorKey(): string
+    {
+        return $this->calculator->majorKey($this->typo3Version->getVersion());
+    }
+
+    /**
+     * @throws AspectNotFoundException
+     */
+    private function now(): \DateTimeImmutable
+    {
+        $now = $this->context->getPropertyFromAspect('date', 'full');
+        return $now instanceof \DateTimeImmutable ? $now : new \DateTimeImmutable();
+    }
+}

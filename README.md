@@ -1,0 +1,73 @@
+# Update Status
+
+[![TYPO3 13](https://img.shields.io/badge/TYPO3-13-orange.svg)](https://get.typo3.org/version/13)
+[![TYPO3 14](https://img.shields.io/badge/TYPO3-14-orange.svg)](https://get.typo3.org/version/14)
+[![CI](https://github.com/sbrodesser/update-status/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sbrodesser/update-status/actions/workflows/ci.yml)
+[![Coverage Status](https://coveralls.io/repos/github/sbrodesser/update-status/badge.svg?branch=main)](https://coveralls.io/github/sbrodesser/update-status?branch=main)
+[![Total downloads](https://img.shields.io/packagist/dt/sbrodesser/update-status)](https://packagist.org/packages/sbrodesser/update-status)
+[![License](https://img.shields.io/github/license/sbrodesser/update-status)](LICENSE)
+
+Shows the latest TYPO3 update and the remaining support period for the installed TYPO3 version in the backend. Provides information about releases and support periods of TYPO3 major versions via a PHP API.
+
+## Why?
+
+Updates are easily forgotten. A site keeps working without them, so nobody notices that one is missing. The end of support goes unnoticed in the same way.
+
+This extension puts both next to the TYPO3 version in the backend header, where administrators (optionally all backend users) see them every time they log in:
+
+- **Version up to date** or **Update 14.3.12 available**
+- **396 days of updates**, after the end of regular support **Paid ELTS support available until Apr 30, 2030**, then **This system no longer receives security updates!**
+
+It does not install updates.
+
+## How it works
+
+1. **Fetch:** The extension asks the public API of [get.typo3.org](https://get.typo3.org) for the support periods of the TYPO3 versions and the latest release of the installed major version.
+2. **Store:** The result is saved in the TYPO3 registry (database table `sys_registry`).
+3. **Show:** The backend compares the stored data with the installed version.
+
+Only a command fetches the data, the backend never sends requests. Run it regularly, e.g. every hour, with the scheduler task "Execute console commands" or as a cron job:
+
+```bash
+vendor/bin/typo3 update-status:update
+```
+
+It only sends requests when the stored data is outdated: by default the latest release once a day and the support periods once a week, with one request each. Until the first successful run, administrators see a hint in the backend instead of the status.
+
+If the API can't be reached, the stored data stays in use and the next attempt follows an hour later, or after 5 minutes if no data is stored yet. If the last successful check is more than a week old, the backend shows a warning instead of "Version up to date".
+
+The requests contain the installed TYPO3 major version, but no other data about the site.
+
+## Installation
+
+```bash
+composer require sbrodesser/update-status
+```
+
+Or install the extension `update_status` from the [TYPO3 Extension Repository](https://extensions.typo3.org/extension/update_status).
+
+Intervals, texts and the position in the backend can be changed in the extension configuration. All settings are described in the [manual](https://docs.typo3.org/p/sbrodesser/update-status/main/en-us/Configuration/Index.html).
+
+## Notification by email
+
+With the system extension `reports`, the status report (System > Reports > Status) shows whether an update is available and how long the installed version is supported. Its scheduler task "System Status Update" sends warnings and errors by email. See the [manual](https://docs.typo3.org/p/sbrodesser/update-status/main/en-us/Notification/Index.html).
+
+## Use the data in other extensions
+
+Inject `Sbrodesser\UpdateStatus\Service\VersionService`. It only reads the stored data and never sends requests itself:
+
+```php
+$installedVersion = $this->versionService->getInstalledVersion();
+$isUpToDate = $installedVersion?->isUpToDate;
+$remainingDays = $installedVersion?->support?->remainingDays;
+```
+
+The [manual](https://docs.typo3.org/p/sbrodesser/update-status/main/en-us/Developer/Index.html) describes all methods and data objects, with an example for a frontend plugin.
+
+## Compatibility
+
+TYPO3 13.4 LTS and 14.3 LTS with PHP 8.2 – 8.5
+
+## License
+
+GPL-2.0-or-later, see [LICENSE](LICENSE).

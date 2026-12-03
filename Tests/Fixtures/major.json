@@ -1,0 +1,62 @@
+[
+	{
+		"version": 14.0,
+		"title": "TYPO3 14 LTS",
+		"subtitle": "The upcoming LTS release (for new projects)",
+		"description": "The development of the next major version",
+		"release_date": "2026-04-21T00:00:00+02:00",
+		"maintained_until": "2029-06-30T00:00:00+02:00",
+		"elts_until": "2032-06-30T00:00:00+02:00",
+		"lts": 14.3
+	},
+	{
+		"version": 13.0,
+		"title": "TYPO3 13 LTS",
+		"subtitle": "The stable LTS release (for existing projects)",
+		"description": "The development of the next major version",
+		"release_date": "2024-10-15T00:00:00+02:00",
+		"maintained_until": "2027-12-31T00:00:00+01:00",
+		"elts_until": "2030-12-31T00:00:00+01:00",
+		"lts": 13.4
+	},
+	{
+		"version": 12.0,
+		"title": "TYPO3 12 ELTS",
+		"subtitle": "The old stable LTS release (for existing projects)",
+		"description": "The development of the next major version",
+		"release_date": "2023-04-25T00:00:00+02:00",
+		"maintained_until": "2026-04-30T00:00:00+02:00",
+		"elts_until": "2030-04-30T00:00:00+02:00",
+		"lts": 12.4
+	},
+	{
+		"version": 11.0,
+		"title": "TYPO3 11 ELTS",
+		"subtitle": "The legacy LTS release",
+		"description": "The latest version with Long Term Support (LTS). It will have full support until March 2023 and security bugfixes until October 2024.",
+		"release_date": "2020-12-22T08:13:00+01:00",
+		"maintained_until": "2024-10-31T00:00:00+01:00",
+		"elts_until": "2028-10-31T00:00:00+01:00",
+		"lts": 11.5
+	},
+	{
+		"version": 10.0,
+		"title": "TYPO3 10 ELTS",
+		"subtitle": "The legacy LTS release",
+		"description": "The old version with Long Term Support (LTS). It will receive security bugfixes until April 2023.",
+		"release_date": "2020-04-21T08:02:00+02:00",
+		"maintained_until": "2023-04-30T00:00:00+02:00",
+		"elts_until": "2027-04-30T00:00:00+02:00",
+		"lts": 10.4
+	},
+	{
+		"version": 9.0,
+		"title": "TYPO3 9 ELTS",
+		"subtitle": "The legacy LTS release",
+		"description": "The legacy version with Long Term Support (LTS). It will receive security bugfixes until September 2021.",
+		"release_date": "2018-10-02T08:13:00+02:00",
+		"maintained_until": "2021-09-30T00:00:00+02:00",
+		"elts_until": "2025-09-30T00:00:00+02:00",
+		"lts": 9.5
+	}
+]

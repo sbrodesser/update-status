@@ -1,0 +1,16 @@
+{
+	"version": "14.3.12",
+	"date": "2026-11-17T10:55:22+01:00",
+	"type": "security",
+	"elts": false,
+	"tar_package": {
+		"md5sum": "0c24e8c966332b750fceea2ee1b6c7a8",
+		"sha1sum": "4780b101cf600f08e3c3752c489fd0f7a98e27fa",
+		"sha256sum": "5bc63ad05ff5a026270de7f00963527b3b81464c662688123d65629537394111"
+	},
+	"zip_package": {
+		"md5sum": "f79cf12c9dcb0d9eafb4017fbc2c5cc0",
+		"sha1sum": "14cc04a7607676e7d40e81d1165fdb5ff4f3131b",
+		"sha256sum": "326cde6788e97362372491205da512d15d548f20bc8c51633bd938adeff23aaa"
+	}
+}
