@@ -77,3 +77,10 @@ jobs:
 
       - name: Functional tests
         run: .Build/bin/phpunit -c Build/phpunit/FunctionalTests.xml
+  ci-passed:
+    name: CI passed
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.tests.result }}" = success
