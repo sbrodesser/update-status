@@ -126,7 +126,7 @@ final readonly class UpdateStatusReport implements StatusProviderInterface
         return match ($status->supportState()) {
             SupportState::Elts => $this->eltsSupportStatus($title, $status),
             SupportState::Ended => $this->endedSupportStatus($title, $status),
-            SupportState::Active => $this->remainingDaysSupportStatus($title, $status),
+            SupportState::Active => $this->remainingDaysSupportStatus($title, (int)$status->remainingDays),
             SupportState::Unknown => null,
         };
     }
@@ -144,12 +144,11 @@ final readonly class UpdateStatusReport implements StatusProviderInterface
         return new Status($title, $value, $this->message($value, $this->texts->noSecuritySupportText($status)), ContextualFeedbackSeverity::ERROR);
     }
 
-    private function remainingDaysSupportStatus(string $title, InstalledVersionStatus $status): ?Status
+    /**
+     * Active support implies known remaining days.
+     */
+    private function remainingDaysSupportStatus(string $title, int $remainingDays): Status
     {
-        $remainingDays = $status->remainingDays;
-        if ($remainingDays === null) {
-            return null;
-        }
         $severity = $this->settings->isBelowWarningThreshold($remainingDays)
             ? ContextualFeedbackSeverity::WARNING
             : ContextualFeedbackSeverity::OK;

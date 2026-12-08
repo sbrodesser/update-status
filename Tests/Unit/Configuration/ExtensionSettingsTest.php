@@ -221,6 +221,31 @@ final class ExtensionSettingsTest extends UnitTestCase
         self::assertSame($expected, ExtensionSettings::fromArray(['showRemainingDays' => $value])->showRemainingDays);
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function negativeNumberDataProvider(): iterable
+    {
+        yield 'integer' => ['-1'];
+        yield 'fraction' => ['-0.5'];
+        yield 'exponent' => ['-1e30'];
+    }
+
+    #[Test]
+    #[DataProvider('negativeNumberDataProvider')]
+    public function negativeNumbersFallBackToDefaults(string $number): void
+    {
+        $settings = ExtensionSettings::fromArray([
+            'httpTimeout' => $number,
+            'warningThresholdDays' => $number,
+            'releaseRefreshInterval' => $number,
+            'majorRefreshInterval' => $number,
+            'retryInterval' => $number,
+        ]);
+
+        self::assertEquals(new ExtensionSettings(), $settings);
+    }
+
     #[Test]
     public function httpTimeoutIsLimited(): void
     {

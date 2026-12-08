@@ -238,6 +238,16 @@ final class SystemInformationListenerTest extends UnitTestCase
     }
 
     #[Test]
+    public function onlySecuritySupportIsShownWithoutKnownLatestRelease(): void
+    {
+        $status = new InstalledVersionStatus('14.3.12', '14', null, new \DateTimeImmutable('2029-06-30'), 900);
+
+        $entries = $this->collectEntries(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $status);
+
+        self::assertSame(['dropdown.securitySupport' => ['status.remainingDays 900', InformationStatus::NOTICE]], $entries);
+    }
+
+    #[Test]
     public function eltsNoticeIsHiddenIfDaysAreDisabled(): void
     {
         $settings = new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, showRemainingDays: false);
