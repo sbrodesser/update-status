@@ -11,9 +11,9 @@ Shows the latest TYPO3 update and the remaining support period for the installed
 
 ## Why?
 
-Updates are important, but can easily be forgotten. A site keeps working without them, so nobody notices that one is missing. The end of support goes unnoticed in the same way.
+Updates are important, but they can be easily forgotten (or ignored): a site keeps working without them, and only the status report of the core (System > Reports > Status) shows that one is available, if someone opens it. It doesn't show when support ends until it has ended.
 
-This extension puts both next to the TYPO3 version in the backend header, where administrators (optionally all backend users) see them every time they log in:
+This extension puts both next to the TYPO3 version in the backend header, where administrators (optionally all backend users) see them on every page, and adds the support period to the status report:
 
 ![Backend header with version, update status and support](https://raw.githubusercontent.com/sbrodesser/update-status/main/Documentation/Images/BackendHeader.png)
 *Update status and remaining support next to the TYPO3 version, as shown on December 9th, 2026.*
@@ -51,7 +51,7 @@ Intervals, texts and the position in the backend can be changed in the extension
 
 ## Notification by email
 
-With the system extension `reports`, the status report (System > Reports > Status) shows whether an update is available and how long the installed version is supported. Its scheduler task "System Status Update" sends warnings and errors by email. See the [manual](https://docs.typo3.org/p/sbrodesser/update-status/main/en-us/Notification/Index.html).
+With the system extension `reports`, the status report (System > Reports > Status) shows how long the installed version is supported. Whether an update is available is already shown there by the TYPO3 core. Its scheduler task "System Status Update" sends warnings and errors by email. See the [manual](https://docs.typo3.org/p/sbrodesser/update-status/main/en-us/Notification/Index.html).
 
 ## Use the data in other extensions
 

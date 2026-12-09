@@ -22,12 +22,14 @@ Update Status
 ----
 
 Updates are important, but they can be easily forgotten (or ignored): a site
-keeps working without them, so nobody notices that one is missing. The end of
-support goes unnoticed in the same way.
+keeps working without them, and only the status report of the core
+(:guilabel:`System > Reports > Status`) shows that one is available, if
+someone opens it. It doesn't show when support ends until it has ended.
 
-This extension acts as a friendly reminder to keep things up to date:
-it shows in the TYPO3 backend whether an update is missing and how long the
-installed version is still supported.
+This extension acts as a friendly reminder to keep things up to date: it shows
+in the backend header on every page whether an update is available and how
+long the installed version is still supported, and adds the support period to
+the :ref:`status report <notification-report>`.
 
 ..  figure:: /Images/BackendHeader.png
     :alt: Backend header with version, update status and support

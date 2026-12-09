@@ -31,9 +31,6 @@
 			<trans-unit id="report.outdatedData.message" resname="report.outdatedData.message">
 				<source>The command update-status:update has not fetched data for a while. Check the scheduler task and the log.</source>
 			</trans-unit>
-			<trans-unit id="report.installedVersion.message" resname="report.installedVersion.message">
-				<source>Installed version: %s</source>
-			</trans-unit>
 			<trans-unit id="report.release.unknown" resname="report.release.unknown">
 				<source>Unknown since %s</source>
 			</trans-unit>

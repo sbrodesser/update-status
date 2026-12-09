@@ -40,10 +40,6 @@
 				<source>The command update-status:update has not fetched data for a while. Check the scheduler task and the log.</source>
 				<target>Der Befehl update-status:update hat seit einiger Zeit keine Daten abgerufen. Bitte Scheduler-Task und Log prüfen.</target>
 			</trans-unit>
-			<trans-unit id="report.installedVersion.message" resname="report.installedVersion.message">
-				<source>Installed version: %s</source>
-				<target>Installierte Version: %s</target>
-			</trans-unit>
 			<trans-unit id="report.release.unknown" resname="report.release.unknown">
 				<source>Unknown since %s</source>
 				<target>Unbekannt seit %s</target>

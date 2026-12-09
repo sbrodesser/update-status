@@ -9,6 +9,11 @@ The extension doesn't send emails itself. With the system extension
 shows a section "Update Status", and the scheduler task of the core sends its
 warnings and errors by email.
 
+The section shows the support period. Whether a newer release is available is
+already reported by the core in the entry "TYPO3" of the section "TYPO3
+System", which asks get.typo3.org each time the report is opened. The extension
+doesn't repeat it.
+
 ..  _notification-report:
 
 Status report
@@ -20,15 +25,11 @@ Status report
 
     *   -   State
         -   Severity
-    *   -   The latest release is installed and supported
-        -   OK
     *   -   Regular support for more than
             :confval:`warningThresholdDays <warning-threshold-days>`
         -   OK
     *   -   Regular support has ended, ELTS is available
         -   Info
-    *   -   A newer release of the installed major version is available
-        -   Warning
     *   -   Regular support ends within
             :confval:`warningThresholdDays <warning-threshold-days>`
         -   Warning
@@ -42,9 +43,6 @@ Status report
             :ref:`superseded sprint release <display-sprint-releases>` is
             installed
         -   Error
-
-After the end of regular support, "Version up to date" is not reported, as in
-the :ref:`backend header <display-support>`.
 
 The email of the core cuts the value of each entry after 30 characters. So the
 value is short, e.g. "90 days left", "ELTS until Apr 30, 2030" or "Ended", and
@@ -60,7 +58,8 @@ Email
 
 Add the scheduler task :guilabel:`System Status Update` and enter the
 recipients. It sends an email if any status report, not only this one, has a
-warning or error.
+warning or error. This includes an available update, which the core reports
+in the entry "TYPO3".
 
 ..  note::
     The task sends an email on every run as long as a problem exists. Run it

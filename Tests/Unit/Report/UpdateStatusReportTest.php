@@ -58,7 +58,7 @@ final class UpdateStatusReportTest extends UnitTestCase
     {
         $settings = ExtensionSettings::fromArray(['majorEndpoint' => '../admin/']);
 
-        $statuses = $this->createSubject($this->createStatus('14.3.12', null), false, $settings)->getStatus();
+        $statuses = $this->createSubject($this->createStatus('14.3.12', 900), false, $settings)->getStatus();
 
         self::assertSame('updateStatusSettings', array_key_last($statuses));
         self::assertCount(2, $statuses);
@@ -71,45 +71,36 @@ final class UpdateStatusReportTest extends UnitTestCase
     }
 
     /**
-     * @return iterable<string, array{string, ?\DateTimeImmutable, ContextualFeedbackSeverity, string, string}>
+     * @return iterable<string, array{string}>
      */
-    public static function releaseDataProvider(): iterable
+    public static function releaseLeftToTheCoreDataProvider(): iterable
     {
-        yield 'up to date' => ['14.3.12', null, ContextualFeedbackSeverity::OK, 'status.upToDate', ''];
-        yield 'update available' => [
-            '14.3.11',
-            null,
-            ContextualFeedbackSeverity::WARNING,
-            'status.outdated 14.3.12',
-            'report.installedVersion.message 14.3.11',
-        ];
-        yield 'data outdated' => [
-            '14.3.12',
-            new \DateTimeImmutable('2026-11-01'),
-            ContextualFeedbackSeverity::WARNING,
-            'report.release.unknown 01.11.2026',
-            'status.unknown 01.11.2026 report.outdatedData.message',
-        ];
+        yield 'up to date' => ['14.3.12'];
+        yield 'update available' => ['14.3.11'];
+    }
+
+    /**
+     * The status report of EXT:install already checks the latest release live.
+     */
+    #[Test]
+    #[DataProvider('releaseLeftToTheCoreDataProvider')]
+    public function latestReleaseIsLeftToTheCoreReport(string $installedVersion): void
+    {
+        self::assertSame([], $this->createSubject($this->createStatus($installedVersion, null))->getStatus());
     }
 
     #[Test]
-    #[DataProvider('releaseDataProvider')]
-    public function latestReleaseIsReported(
-        string $installedVersion,
-        ?\DateTimeImmutable $outdatedCheckAt,
-        ContextualFeedbackSeverity $expectedSeverity,
-        string $expectedValue,
-        string $expectedMessage,
-    ): void {
-        $status = $this->createStatus($installedVersion, null, $outdatedCheckAt);
+    public function outdatedDataIsReported(): void
+    {
+        $status = $this->createStatus('14.3.12', null, new \DateTimeImmutable('2026-11-01'));
 
         $statuses = $this->createSubject($status)->getStatus();
 
         self::assertSame(['updateStatusRelease'], array_keys($statuses));
         self::assertSame('dropdown.latestRelease', $statuses['updateStatusRelease']->getTitle());
-        self::assertSame($expectedSeverity, $statuses['updateStatusRelease']->getSeverity());
-        self::assertSame($expectedValue, $statuses['updateStatusRelease']->getValue());
-        self::assertSame($expectedMessage, $statuses['updateStatusRelease']->getMessage());
+        self::assertSame(ContextualFeedbackSeverity::WARNING, $statuses['updateStatusRelease']->getSeverity());
+        self::assertSame('report.release.unknown 01.11.2026', $statuses['updateStatusRelease']->getValue());
+        self::assertSame('status.unknown 01.11.2026 report.outdatedData.message', $statuses['updateStatusRelease']->getMessage());
     }
 
     #[Test]
@@ -156,24 +147,21 @@ final class UpdateStatusReportTest extends UnitTestCase
     }
 
     /**
-     * @return iterable<string, array{string, list<string>}>
+     * @return iterable<string, array{string}>
      */
     public static function endedSupportDataProvider(): iterable
     {
-        yield 'up to date' => ['14.3.12', ['updateStatusSupport']];
-        yield 'update available' => ['14.3.11', ['updateStatusRelease', 'updateStatusSupport']];
+        yield 'up to date' => ['14.3.12'];
+        yield 'update available' => ['14.3.11'];
     }
 
-    /**
-     * @param list<string> $expectedKeys
-     */
     #[Test]
     #[DataProvider('endedSupportDataProvider')]
-    public function upToDateIsNotReportedWithoutSecuritySupport(string $installedVersion, array $expectedKeys): void
+    public function onlySupportIsReportedWithoutSecuritySupport(string $installedVersion): void
     {
         $statuses = $this->createSubject($this->createStatus($installedVersion, -1))->getStatus();
 
-        self::assertSame($expectedKeys, array_keys($statuses));
+        self::assertSame(['updateStatusSupport'], array_keys($statuses));
     }
 
     #[Test]
@@ -211,7 +199,7 @@ final class UpdateStatusReportTest extends UnitTestCase
 
         $statuses = $this->createSubject($status)->getStatus();
 
-        self::assertSame(['updateStatusRelease', 'updateStatusSupport'], array_keys($statuses));
+        self::assertSame(['updateStatusSupport'], array_keys($statuses));
         self::assertSame(ContextualFeedbackSeverity::ERROR, $statuses['updateStatusSupport']->getSeverity());
         self::assertSame('report.support.ended', $statuses['updateStatusSupport']->getValue());
         self::assertSame('status.noSecuritySupport 14', $statuses['updateStatusSupport']->getMessage());
@@ -224,8 +212,6 @@ final class UpdateStatusReportTest extends UnitTestCase
     {
         $release = new Release('14.3.12', new \DateTimeImmutable('2026-11-17'));
         $eltsEnd = new \DateTimeImmutable('2032-06-30');
-        yield 'up to date' => [new ExtensionSettings(upToDateText: self::HTML), new InstalledVersionStatus('14.3.12', '14', $release, null, 900), 'updateStatusRelease'];
-        yield 'outdated' => [new ExtensionSettings(outdatedText: self::HTML), new InstalledVersionStatus('14.3.11', '14', $release, null, 900), 'updateStatusRelease'];
         yield 'remaining days' => [new ExtensionSettings(remainingDaysText: self::HTML), new InstalledVersionStatus('14.3.12', '14', $release, null, 900), 'updateStatusSupport'];
         yield 'ELTS' => [new ExtensionSettings(eltsText: self::HTML), new InstalledVersionStatus('14.3.12', '14', $release, null, -1, $eltsEnd, 900), 'updateStatusSupport'];
         yield 'no support' => [new ExtensionSettings(warningText: self::HTML), new InstalledVersionStatus('14.3.12', '14', $release, null, -1), 'updateStatusSupport'];
@@ -243,17 +229,6 @@ final class UpdateStatusReportTest extends UnitTestCase
         self::assertStringStartsWith(self::ESCAPED_HTML, $statuses[$key]->getMessage());
         self::assertStringNotContainsString('<', $statuses[$key]->getMessage());
         self::assertStringNotContainsString(self::HTML, $statuses[$key]->getValue());
-    }
-
-    #[Test]
-    public function installedVersionIsEscapedInTheMessage(): void
-    {
-        $release = new Release('14.3.12', new \DateTimeImmutable('2026-11-17'));
-        $status = new InstalledVersionStatus('14.3.11<b>', '14', $release, null, 900);
-
-        $statuses = $this->createSubject($status)->getStatus();
-
-        self::assertSame('report.installedVersion.message 14.3.11&lt;b&gt;', $statuses['updateStatusRelease']->getMessage());
     }
 
     #[Test]

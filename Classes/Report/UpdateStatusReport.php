@@ -13,7 +13,6 @@ namespace Sbrodesser\UpdateStatus\Report;
 
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
 use Sbrodesser\UpdateStatus\Domain\Dto\InstalledVersionStatus;
-use Sbrodesser\UpdateStatus\Domain\Dto\Release;
 use Sbrodesser\UpdateStatus\Domain\Dto\ReleaseState;
 use Sbrodesser\UpdateStatus\Domain\Dto\SupportState;
 use Sbrodesser\UpdateStatus\Service\LabelService;
@@ -102,18 +101,15 @@ final readonly class UpdateStatusReport implements StatusProviderInterface
         );
     }
 
+    /**
+     * Only outdated data: the status report of EXT:install checks the latest release itself.
+     */
     private function releaseStatus(InstalledVersionStatus $status): ?Status
     {
-        if (!$status->latestRelease instanceof Release) {
+        if ($status->releaseState() !== ReleaseState::Unverified) {
             return null;
         }
-        $title = $this->labelService->format('dropdown.latestRelease');
-        return match ($status->releaseState()) {
-            ReleaseState::Unverified => $this->unverifiedReleaseStatus($title, $status),
-            ReleaseState::UpToDate => $this->upToDateReleaseStatus($title),
-            ReleaseState::Outdated => $this->outdatedReleaseStatus($title, $status, $status->latestRelease),
-            ReleaseState::Unknown, ReleaseState::UpToDateWithoutSupport => null,
-        };
+        return $this->unverifiedReleaseStatus($this->labelService->format('dropdown.latestRelease'), $status);
     }
 
     private function unverifiedReleaseStatus(string $title, InstalledVersionStatus $status): Status
@@ -124,23 +120,6 @@ final readonly class UpdateStatusReport implements StatusProviderInterface
             $value,
             $this->texts->unknownText($status),
             $this->labelService->format('report.outdatedData.message'),
-        );
-        return new Status($title, $value, $message, ContextualFeedbackSeverity::WARNING);
-    }
-
-    private function upToDateReleaseStatus(string $title): Status
-    {
-        $value = $this->labelService->format('status.upToDate');
-        return new Status($title, $value, $this->message($value, $this->texts->upToDateText()), ContextualFeedbackSeverity::OK);
-    }
-
-    private function outdatedReleaseStatus(string $title, InstalledVersionStatus $status, Release $latestRelease): Status
-    {
-        $value = $this->labelService->format('status.outdated', argument: $latestRelease->version);
-        $message = $this->message(
-            $value,
-            $this->texts->outdatedText($status),
-            $this->labelService->format('report.installedVersion.message', argument: $status->installedVersion),
         );
         return new Status($title, $value, $message, ContextualFeedbackSeverity::WARNING);
     }

@@ -58,28 +58,28 @@ final class SupportPeriodScenarioTest extends UnitTestCase
             '14.2.0', '14.2.0', 'before the LTS release', '2026-12-05',
             ['success: status.upToDate'],
             ['OK: 14.2.0 – status.upToDate'],
-            ['updateStatusRelease OK: status.upToDate'],
+            [],
             null,
         ];
         yield 'superseded sprint release before the LTS release' => [
             '14.1.0', '14.2.0', 'before the LTS release', '2026-12-05',
             ['danger: status.outdated 14.2.0', 'danger: status.noSecuritySupport 14'],
             ['OK: 14.2.0', 'message ERROR: status.noSecuritySupport 14'],
-            ['updateStatusRelease WARNING: status.outdated 14.2.0', 'updateStatusSupport ERROR: report.support.ended'],
+            ['updateStatusSupport ERROR: report.support.ended'],
             null,
         ];
         yield 'sprint release during regular support of the LTS version' => [
             '14.2.0', '14.3.12', 'LTS with ELTS', '2027-01-01',
             ['danger: status.outdated 14.3.12', 'danger: status.noSecuritySupport 14'],
             ['OK: 14.3.12', 'message ERROR: status.noSecuritySupport 14'],
-            ['updateStatusRelease WARNING: status.outdated 14.3.12', 'updateStatusSupport ERROR: report.support.ended'],
+            ['updateStatusSupport ERROR: report.support.ended'],
             null,
         ];
         yield 'sprint release during ELTS of the LTS version' => [
             '14.2.0', '14.3.12', 'LTS with ELTS', '2030-01-01',
             ['danger: status.outdated 14.3.12', 'danger: status.noSecuritySupport 14'],
             ['OK: 14.3.12', 'message ERROR: status.noSecuritySupport 14'],
-            ['updateStatusRelease WARNING: status.outdated 14.3.12', 'updateStatusSupport ERROR: report.support.ended'],
+            ['updateStatusSupport ERROR: report.support.ended'],
             null,
         ];
 
@@ -115,14 +115,14 @@ final class SupportPeriodScenarioTest extends UnitTestCase
                 '14.3.12', '14.3.12', 'LTS with ELTS', $today,
                 $isUpToDateShown ? ['success: status.upToDate', $header] : [$header],
                 ['OK: 14.3.12' . ($isUpToDateShown ? ' – status.upToDate' : ''), $dropdown],
-                $isUpToDateShown ? ['updateStatusRelease OK: status.upToDate', $report] : [$report],
+                [$report],
                 $days,
             ];
             yield 'LTS version with update, ' . $period => [
                 '14.3.11', '14.3.12', 'LTS with ELTS', $today,
                 ['danger: status.outdated 14.3.12', $header],
                 ['OK: 14.3.12', $dropdown],
-                ['updateStatusRelease WARNING: status.outdated 14.3.12', $report],
+                [$report],
                 $days,
             ];
         }
@@ -145,7 +145,7 @@ final class SupportPeriodScenarioTest extends UnitTestCase
             '14.3.12', '14.3.12', null, '2029-07-01',
             ['success: status.upToDate'],
             ['OK: 14.3.12 – status.upToDate'],
-            ['updateStatusRelease OK: status.upToDate'],
+            [],
             null,
         ];
     }
