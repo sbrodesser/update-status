@@ -17,6 +17,7 @@ use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
 use Sbrodesser\UpdateStatus\Domain\Dto\MajorVersionData;
 use Sbrodesser\UpdateStatus\Domain\Dto\Release;
 use Sbrodesser\UpdateStatus\Exception\ApiException;
+use Sbrodesser\UpdateStatus\Exception\ReleaseNotFoundException;
 use Sbrodesser\UpdateStatus\Storage\StatusStorage;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Context\Context;
@@ -75,6 +76,7 @@ readonly class UpdateService
             return UpdateResult::Locked;
         }
 
+        $this->logInvalidSettings();
         $startedAt = microtime(true);
         $majorVersionsChanged = false;
         $releasesChanged = false;
@@ -141,20 +143,67 @@ readonly class UpdateService
     {
         $ltsMajorVersions = $this->storedLtsMajorVersions();
         $latestReleases = $this->storedReleasesOfUnsupportedVersions($ltsMajorVersions, $now);
-        foreach ($this->majorVersionKeysToFetch($ltsMajorVersions, $now) as $majorVersionKey) {
+        $majorVersionKeys = $this->majorVersionKeysToFetch($ltsMajorVersions, $now);
+        $notFoundMajorVersionKeys = [];
+        foreach ($majorVersionKeys as $majorVersionKey) {
             $this->assertWithinMaxDuration($startedAt);
-            $rawRelease = $this->apiClient->fetchLatestRelease($majorVersionKey);
+            try {
+                $rawRelease = $this->apiClient->fetchLatestRelease($majorVersionKey);
+            } catch (ReleaseNotFoundException) {
+                $notFoundMajorVersionKeys[] = $majorVersionKey;
+                continue;
+            }
             if ($rawRelease === null) {
                 continue;
             }
             $latestReleases[$majorVersionKey] = $this->createRelease($rawRelease, $majorVersionKey)->toArray();
         }
+        $this->assertLatestReleaseEndpointExists($majorVersionKeys, $notFoundMajorVersionKeys);
 
         return $this->storage->setLatestReleases(
             $latestReleases,
             $this->typo3Version->getVersion(),
             $now->getTimestamp(),
             $this->settings->fetchSupportedVersions,
+        );
+    }
+
+    /**
+     * A major version that is not listed yet, e.g. an installed development version, has no release. If the endpoint
+     * answers HTTP 404 for all requested major versions, including listed ones, the endpoint itself is wrong.
+     *
+     * @param list<string> $majorVersionKeys
+     * @param list<string> $notFoundMajorVersionKeys
+     * @throws ApiException
+     */
+    private function assertLatestReleaseEndpointExists(array $majorVersionKeys, array $notFoundMajorVersionKeys): void
+    {
+        if ($notFoundMajorVersionKeys !== $majorVersionKeys) {
+            return;
+        }
+        $listedMajorVersionKeys = array_filter(
+            $notFoundMajorVersionKeys,
+            fn(string $majorVersionKey): bool => $this->storage->getMajorVersion($majorVersionKey) instanceof MajorVersionData,
+        );
+        if ($listedMajorVersionKeys === []) {
+            return;
+        }
+        $message = sprintf(
+            'The latest release endpoint "%s" returned HTTP 404 for TYPO3 %s. Check the setting "latestReleaseEndpoint".',
+            $this->settings->latestReleaseEndpoint,
+            implode(', ', $listedMajorVersionKeys),
+        );
+        throw new ApiException($message, 1796299212);
+    }
+
+    private function logInvalidSettings(): void
+    {
+        if ($this->settings->invalidSettings === []) {
+            return;
+        }
+        $this->logger->warning(
+            'Invalid settings of update_status, the default is used instead: {settings}',
+            ['settings' => implode(', ', $this->settings->invalidSettings)],
         );
     }
 

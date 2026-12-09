@@ -35,6 +35,9 @@ Status report
     *   -   No data yet, or the last successful check is more than
             :ref:`a week ago <updating-errors>`
         -   Warning
+    *   -   An :ref:`API setting <configuration-api>` is invalid and replaced
+            by its default
+        -   Warning
     *   -   ELTS has ended, or regular support without ELTS, or a
             :ref:`superseded sprint release <display-sprint-releases>` is
             installed

@@ -46,6 +46,24 @@ final readonly class UpdateStatusReport implements StatusProviderInterface
      */
     public function getStatus(): array
     {
+        $statuses = $this->versionStatuses();
+        if ($this->settings->invalidSettings !== []) {
+            $statuses['updateStatusSettings'] = $this->invalidSettingsStatus();
+        }
+        return $statuses;
+    }
+
+    public function getLabel(): string
+    {
+        return 'Update Status';
+    }
+
+    /**
+     * @return array<string, Status>
+     * @throws AspectNotFoundException
+     */
+    private function versionStatuses(): array
+    {
         $status = $this->statusProvider->getInstalledVersionStatus();
         if (!$status instanceof InstalledVersionStatus) {
             return $this->statusProvider->isAwaitingFirstUpdate() ? ['updateStatusData' => $this->missingDataStatus()] : [];
@@ -62,9 +80,16 @@ final readonly class UpdateStatusReport implements StatusProviderInterface
         return $statuses;
     }
 
-    public function getLabel(): string
+    private function invalidSettingsStatus(): Status
     {
-        return 'Update Status';
+        $value = $this->labelService->format('report.invalidSettings.value');
+        $message = $this->labelService->format('report.invalidSettings.message', argument: implode(', ', $this->settings->invalidSettings));
+        return new Status(
+            $this->labelService->format('report.invalidSettings.title'),
+            $value,
+            $this->message($value, $message),
+            ContextualFeedbackSeverity::WARNING,
+        );
     }
 
     private function missingDataStatus(): Status

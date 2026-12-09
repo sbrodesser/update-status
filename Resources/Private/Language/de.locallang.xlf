@@ -60,6 +60,18 @@
 				<source>Ended</source>
 				<target>Beendet</target>
 			</trans-unit>
+			<trans-unit id="report.invalidSettings.title" resname="report.invalidSettings.title">
+				<source>Settings</source>
+				<target>Einstellungen</target>
+			</trans-unit>
+			<trans-unit id="report.invalidSettings.value" resname="report.invalidSettings.value">
+				<source>Invalid settings</source>
+				<target>Ungültige Einstellungen</target>
+			</trans-unit>
+			<trans-unit id="report.invalidSettings.message" resname="report.invalidSettings.message">
+				<source>Invalid value, the default is used instead: %s. Check the extension configuration.</source>
+				<target>Ungültiger Wert, stattdessen wird der Standardwert verwendet: %s. Bitte die Extension-Konfiguration prüfen.</target>
+			</trans-unit>
 			<trans-unit id="dropdown.latestRelease" resname="dropdown.latestRelease">
 				<source>Latest version</source>
 				<target>Neueste Version</target>

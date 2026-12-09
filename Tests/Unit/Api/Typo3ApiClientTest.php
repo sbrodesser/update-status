@@ -21,6 +21,7 @@ use Psr\Http\Message\StreamInterface;
 use Sbrodesser\UpdateStatus\Api\Typo3ApiClient;
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
 use Sbrodesser\UpdateStatus\Exception\ApiException;
+use Sbrodesser\UpdateStatus\Exception\ReleaseNotFoundException;
 use TYPO3\CMS\Core\Http\Request;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\Stream;
@@ -117,11 +118,13 @@ final class Typo3ApiClientTest extends UnitTestCase
     }
 
     #[Test]
-    public function fetchLatestReleaseReturnsNullIfTheMajorVersionHasNoRelease(): void
+    public function fetchLatestReleaseThrowsReleaseNotFoundExceptionOnHttp404(): void
     {
         $this->httpClient->method('request')->willReturn($this->createResponse(404, '{"status":404}'));
 
-        self::assertNull($this->createSubject()->fetchLatestRelease('15'));
+        $this->expectException(ReleaseNotFoundException::class);
+        $this->expectExceptionCode(1796299213);
+        $this->createSubject()->fetchLatestRelease('15');
     }
 
     #[Test]
@@ -181,7 +184,7 @@ final class Typo3ApiClientTest extends UnitTestCase
         $this->httpClient->method('request')->willReturnCallback(
             function (string $method, string $uri, array $options) use (&$sink): Response {
                 $sink = $options['sink'] ?? null;
-                return $this->createResponse(404, '');
+                return $this->createResponse(200, '[]');
             }
         );
 

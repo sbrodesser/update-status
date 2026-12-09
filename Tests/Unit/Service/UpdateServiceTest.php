@@ -15,10 +15,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Sbrodesser\UpdateStatus\Api\Typo3ApiClient;
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
 use Sbrodesser\UpdateStatus\Exception\ApiException;
+use Sbrodesser\UpdateStatus\Exception\ReleaseNotFoundException;
 use Sbrodesser\UpdateStatus\Service\StatusCalculator;
 use Sbrodesser\UpdateStatus\Service\UpdateResult;
 use Sbrodesser\UpdateStatus\Service\UpdateService;
@@ -306,6 +308,85 @@ final class UpdateServiceTest extends UnitTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function fetchSupportedVersionsSwitchDataProvider(): iterable
+    {
+        yield 'only installed major version' => [false];
+        yield 'with supported versions' => [true];
+    }
+
+    #[Test]
+    #[DataProvider('fetchSupportedVersionsSwitchDataProvider')]
+    public function wrongLatestReleaseEndpointIsAnErrorIfAllListedMajorVersionsAreNotFound(bool $fetchSupportedVersions): void
+    {
+        $this->storeCurrentData('14.3.12', releaseAge: 86400);
+        $this->apiClient->method('fetchLatestRelease')->willThrowException(new ReleaseNotFoundException('Not found', 1796299213));
+        $settings = new ExtensionSettings(latestReleaseEndpoint: 'major/{major}/release/latest2', fetchSupportedVersions: $fetchSupportedVersions);
+
+        try {
+            $this->createSubject('14.3.12', settings: $settings)->update();
+            self::fail('ApiException expected');
+        } catch (ApiException $exception) {
+            self::assertSame(1796299212, $exception->getCode());
+            self::assertStringContainsString('"major/{major}/release/latest2"', $exception->getMessage());
+            self::assertStringContainsString('latestReleaseEndpoint', $exception->getMessage());
+        }
+        self::assertSame('14.3.12', $this->storage->getLatestRelease('14')?->version);
+    }
+
+    #[Test]
+    public function missingReleaseOfAnUnlistedMajorVersionIsNoError(): void
+    {
+        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $this->apiClient->method('fetchLatestRelease')->willThrowException(new ReleaseNotFoundException('Not found', 1796299213));
+
+        self::assertSame(UpdateResult::Updated, $this->createSubject('15.0.0-dev')->update());
+        self::assertNull($this->storage->getLatestRelease('15'));
+    }
+
+    #[Test]
+    public function missingReleaseOfSomeMajorVersionsIsNoError(): void
+    {
+        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $this->apiClient->method('fetchLatestRelease')->willReturnCallback(
+            fn(string $majorVersion): array => $majorVersion === '14'
+                ? $this->releaseFixture('14.3.12')
+                : throw new ReleaseNotFoundException('Not found', 1796299213)
+        );
+
+        self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.12', fetchSupportedVersions: true)->update());
+        self::assertSame('14.3.12', $this->storage->getLatestRelease('14')?->version);
+        self::assertNull($this->storage->getLatestRelease('13'));
+    }
+
+    #[Test]
+    public function invalidSettingsAreLoggedWhenFetching(): void
+    {
+        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.12'));
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')->with(
+            self::stringContains('default'),
+            ['settings' => 'majorEndpoint, latestReleaseEndpoint'],
+        );
+        $settings = ExtensionSettings::fromArray(['majorEndpoint' => '../admin/', 'latestReleaseEndpoint' => 'major/{major2}/release/latest2']);
+
+        self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.12', settings: $settings, logger: $logger)->update());
+    }
+
+    #[Test]
+    public function validSettingsAreNotLogged(): void
+    {
+        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.12'));
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->never())->method('warning');
+
+        $this->createSubject('14.3.12', logger: $logger)->update();
+    }
+
     #[Test]
     public function onlyTheInstalledMajorVersionIsFetchedByDefault(): void
     {
@@ -562,8 +643,14 @@ final class UpdateServiceTest extends UnitTestCase
         return fn(string $majorVersion): ?array => $majorVersion === '14' ? $this->releaseFixture($version) : null;
     }
 
-    private function createSubject(string $installedVersion, ?LockFactory $lockFactory = null, float $maxDuration = 10.0, bool $fetchSupportedVersions = false): UpdateService
-    {
+    private function createSubject(
+        string $installedVersion,
+        ?LockFactory $lockFactory = null,
+        float $maxDuration = 10.0,
+        bool $fetchSupportedVersions = false,
+        ?ExtensionSettings $settings = null,
+        LoggerInterface $logger = new NullLogger(),
+    ): UpdateService {
         $typo3Version = self::createStub(Typo3Version::class);
         $typo3Version->method('getVersion')->willReturn($installedVersion);
         $context = new Context();
@@ -580,11 +667,11 @@ final class UpdateServiceTest extends UnitTestCase
             $this->apiClient,
             $this->storage,
             new StatusCalculator(),
-            new ExtensionSettings(fetchSupportedVersions: $fetchSupportedVersions),
+            $settings ?? new ExtensionSettings(fetchSupportedVersions: $fetchSupportedVersions),
             $typo3Version,
             $context,
             $lockFactory,
-            new NullLogger(),
+            $logger,
             $this->cacheManager,
             $maxDuration,
         );

@@ -46,6 +46,15 @@
 			<trans-unit id="report.support.ended" resname="report.support.ended">
 				<source>Ended</source>
 			</trans-unit>
+			<trans-unit id="report.invalidSettings.title" resname="report.invalidSettings.title">
+				<source>Settings</source>
+			</trans-unit>
+			<trans-unit id="report.invalidSettings.value" resname="report.invalidSettings.value">
+				<source>Invalid settings</source>
+			</trans-unit>
+			<trans-unit id="report.invalidSettings.message" resname="report.invalidSettings.message">
+				<source>Invalid value, the default is used instead: %s. Check the extension configuration.</source>
+			</trans-unit>
 			<trans-unit id="dropdown.latestRelease" resname="dropdown.latestRelease">
 				<source>Latest version</source>
 			</trans-unit>

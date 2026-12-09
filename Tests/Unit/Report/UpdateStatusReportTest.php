@@ -40,6 +40,31 @@ final class UpdateStatusReportTest extends UnitTestCase
     }
 
     #[Test]
+    public function invalidSettingsAreReportedAsWarning(): void
+    {
+        $settings = ExtensionSettings::fromArray(['apiBaseUrl' => 'http://api.example.org/v1/', 'latestReleaseEndpoint' => 'major/{major2}/release/latest2']);
+
+        $statuses = $this->createSubject(null, false, $settings)->getStatus();
+
+        self::assertSame(['updateStatusSettings'], array_keys($statuses));
+        self::assertSame(ContextualFeedbackSeverity::WARNING, $statuses['updateStatusSettings']->getSeverity());
+        self::assertSame('report.invalidSettings.title', $statuses['updateStatusSettings']->getTitle());
+        self::assertSame('report.invalidSettings.value', $statuses['updateStatusSettings']->getValue());
+        self::assertSame('report.invalidSettings.message apiBaseUrl, latestReleaseEndpoint', $statuses['updateStatusSettings']->getMessage());
+    }
+
+    #[Test]
+    public function invalidSettingsAreReportedBesidesTheVersionStatus(): void
+    {
+        $settings = ExtensionSettings::fromArray(['majorEndpoint' => '../admin/']);
+
+        $statuses = $this->createSubject($this->createStatus('14.3.12', null), false, $settings)->getStatus();
+
+        self::assertSame('updateStatusSettings', array_key_last($statuses));
+        self::assertCount(2, $statuses);
+    }
+
+    #[Test]
     public function nothingIsReportedWithoutStatusOnceDataIsStored(): void
     {
         self::assertSame([], $this->createSubject(null, false)->getStatus());

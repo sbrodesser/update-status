@@ -17,6 +17,7 @@ use GuzzleHttp\Psr7\DroppingStream;
 use GuzzleHttp\Psr7\Utils;
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
 use Sbrodesser\UpdateStatus\Exception\ApiException;
+use Sbrodesser\UpdateStatus\Exception\ReleaseNotFoundException;
 
 /**
  * @internal
@@ -46,12 +47,16 @@ readonly class Typo3ApiClient
     }
 
     /**
-     * @return array<mixed>|null Null if the major version has no release
+     * @return array<mixed>|null Null if the endpoint lists no release for the major version
+     * @throws ReleaseNotFoundException
      */
     public function fetchLatestRelease(string $majorVersion): ?array
     {
         $endpoint = str_replace('{major}', rawurlencode($majorVersion), $this->settings->latestReleaseEndpoint);
-        $data = $this->get($endpoint);
+        $data = $this->get($endpoint) ?? throw new ReleaseNotFoundException(
+            sprintf('Request to "%s" returned HTTP 404.', $this->settings->apiBaseUrl . $endpoint),
+            1796299213,
+        );
         // some endpoints, e.g. major/{major}/release/latest/security, answer with an empty list instead of HTTP 404
         return $data === [] ? null : $data;
     }

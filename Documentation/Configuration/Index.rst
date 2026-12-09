@@ -160,6 +160,10 @@ API of get.typo3.org
 These settings only need to be changed if the data comes from another address,
 e.g. a mirror in the internal network.
 
+An invalid address or path is replaced by its default. The update writes a
+warning to the TYPO3 log, and the :ref:`status report <notification-report>`
+shows a warning that names the setting.
+
 ..  confval:: apiBaseUrl
     :name: api-base-url
     :type: string
@@ -182,6 +186,10 @@ e.g. a mirror in the internal network.
 
     Path of the latest release, with the same rules as `majorEndpoint`.
     `{major}` is replaced by the major version and must be part of the path.
+    If the path answers HTTP 404 for all requested major versions, the update
+    fails with an error, as the path is wrong. Only a major version that
+    get.typo3.org does not list yet, e.g. an installed development version,
+    may have no release.
 
 ..  confval:: httpTimeout
     :name: http-timeout

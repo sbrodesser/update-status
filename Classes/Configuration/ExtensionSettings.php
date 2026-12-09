@@ -48,6 +48,12 @@ final readonly class ExtensionSettings
         public string $remainingDaysText = '',
         public string $warningText = '',
         public string $eltsText = '',
+        /**
+         * Settings with an invalid value, which were replaced by their default
+         *
+         * @var list<string>
+         */
+        public array $invalidSettings = [],
     ) {}
 
     public static function fromExtensionConfiguration(ExtensionConfiguration $extensionConfiguration): self
@@ -69,15 +75,27 @@ final readonly class ExtensionSettings
         $backendDisplay = BackendDisplay::tryFrom(self::string($configuration, 'backendDisplay', $defaults->backendDisplay->value))
             ?? $defaults->backendDisplay;
 
+        $invalidSettings = [];
         $apiBaseUrl = self::string($configuration, 'apiBaseUrl', $defaults->apiBaseUrl);
         if (!self::isSecureUrl($apiBaseUrl)) {
             $apiBaseUrl = $defaults->apiBaseUrl;
+            $invalidSettings[] = 'apiBaseUrl';
+        }
+        $majorEndpoint = self::endpoint($configuration, 'majorEndpoint', $defaults->majorEndpoint);
+        if ($majorEndpoint === null) {
+            $majorEndpoint = $defaults->majorEndpoint;
+            $invalidSettings[] = 'majorEndpoint';
+        }
+        $latestReleaseEndpoint = self::endpoint($configuration, 'latestReleaseEndpoint', $defaults->latestReleaseEndpoint, '{major}');
+        if ($latestReleaseEndpoint === null) {
+            $latestReleaseEndpoint = $defaults->latestReleaseEndpoint;
+            $invalidSettings[] = 'latestReleaseEndpoint';
         }
 
         return new self(
             apiBaseUrl: rtrim($apiBaseUrl, '/') . '/',
-            majorEndpoint: self::endpoint($configuration, 'majorEndpoint', $defaults->majorEndpoint),
-            latestReleaseEndpoint: self::endpoint($configuration, 'latestReleaseEndpoint', $defaults->latestReleaseEndpoint, '{major}'),
+            majorEndpoint: $majorEndpoint,
+            latestReleaseEndpoint: $latestReleaseEndpoint,
             httpTimeout: self::positiveInt($configuration, 'httpTimeout', $defaults->httpTimeout, max: self::MAX_HTTP_TIMEOUT),
             releaseRefreshInterval: self::interval($configuration, 'releaseRefreshInterval', $defaults->releaseRefreshInterval, self::MIN_RELEASE_REFRESH_INTERVAL, self::MAX_RELEASE_REFRESH_INTERVAL),
             majorRefreshInterval: self::interval($configuration, 'majorRefreshInterval', $defaults->majorRefreshInterval, self::MIN_MAJOR_REFRESH_INTERVAL, self::MAX_MAJOR_REFRESH_INTERVAL),
@@ -92,6 +110,7 @@ final readonly class ExtensionSettings
             remainingDaysText: self::text($configuration, 'remainingDaysText'),
             warningText: self::text($configuration, 'warningText'),
             eltsText: self::text($configuration, 'eltsText'),
+            invalidSettings: $invalidSettings,
         );
     }
 
@@ -132,14 +151,15 @@ final readonly class ExtensionSettings
      * A path relative to the base URL, without parent directories.
      *
      * @param array<mixed> $configuration
+     * @return string|null Null if the configured path is invalid
      */
-    private static function endpoint(array $configuration, string $key, string $default, string $requiredPlaceholder = ''): string
+    private static function endpoint(array $configuration, string $key, string $default, string $requiredPlaceholder = ''): ?string
     {
         $endpoint = ltrim(self::string($configuration, $key, $default), '/');
         $isValid = preg_match(self::ENDPOINT_PATTERN, $endpoint) === 1
             && preg_match('#(^|/)\.\.(/|$)#', $endpoint) !== 1
             && str_contains($endpoint, $requiredPlaceholder);
-        return $isValid ? $endpoint : $default;
+        return $isValid ? $endpoint : null;
     }
 
     /**

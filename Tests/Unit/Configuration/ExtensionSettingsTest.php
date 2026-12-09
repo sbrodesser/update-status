@@ -158,6 +158,25 @@ final class ExtensionSettingsTest extends UnitTestCase
             [$defaults->majorEndpoint, $defaults->latestReleaseEndpoint],
             [ExtensionSettings::fromArray([$key => $endpoint])->majorEndpoint, ExtensionSettings::fromArray([$key => $endpoint])->latestReleaseEndpoint]
         );
+        self::assertSame([$key], ExtensionSettings::fromArray([$key => $endpoint])->invalidSettings);
+    }
+
+    #[Test]
+    public function invalidApiBaseUrlIsListedAsInvalidSetting(): void
+    {
+        self::assertSame(['apiBaseUrl'], ExtensionSettings::fromArray(['apiBaseUrl' => 'http://api.example.org/v1/'])->invalidSettings);
+    }
+
+    #[Test]
+    public function validAndEmptySettingsAreNotListedAsInvalid(): void
+    {
+        $settings = ExtensionSettings::fromArray([
+            'apiBaseUrl' => '',
+            'majorEndpoint' => 'major/',
+            'latestReleaseEndpoint' => 'major/{major}/release/latest/security',
+        ]);
+
+        self::assertSame([], $settings->invalidSettings);
     }
 
     /**
