@@ -16,6 +16,7 @@ Updates are important, but they can be easily forgotten (or ignored): a site kee
 This extension puts both next to the TYPO3 version in the backend header, where administrators (optionally all backend users) see them on every page, and adds the support period to the status report:
 
 ![Backend header with version, update status and support](https://raw.githubusercontent.com/sbrodesser/update-status/main/Documentation/Images/BackendHeader.png)
+
 *Update status and remaining support next to the TYPO3 version, as shown on December 9th, 2026.*
 
 - **Version up to date** or **Update *x.y.z* available**
