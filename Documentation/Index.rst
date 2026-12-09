@@ -33,7 +33,7 @@ installed version is still supported.
     :alt: Backend header with version, update status and support
 
     Update status and remaining support next to the TYPO3 version, as shown on
-    December 6th, 2026.
+    December 9th, 2026.
 
 By default, only administrators see the status. It can be
 :confval:`shown to all backend users <header-for-all-users>` as well.

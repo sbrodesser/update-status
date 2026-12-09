@@ -11,14 +11,15 @@ Shows the latest TYPO3 update and the remaining support period for the installed
 
 ## Why?
 
-Updates are easily forgotten. A site keeps working without them, so nobody notices that one is missing. The end of support goes unnoticed in the same way.
+Updates are important, but can easily be forgotten. A site keeps working without them, so nobody notices that one is missing. The end of support goes unnoticed in the same way.
 
 This extension puts both next to the TYPO3 version in the backend header, where administrators (optionally all backend users) see them every time they log in:
 
-- **Version up to date** or **Update 14.3.12 available**
-- **396 days of updates**, after the end of regular support **Paid ELTS support available until Apr 30, 2030**, then **This system no longer receives security updates!**
+![Backend header with version, update status and support](https://raw.githubusercontent.com/sbrodesser/update-status/main/Documentation/Images/BackendHeader.png)
+*Update status and remaining support next to the TYPO3 version, as shown on December 9th, 2026.*
 
-It does not install updates.
+- **Version up to date** or **Update *x.y.z* available**
+- ***n* days of updates**, after the end of regular support **Paid ELTS support available until *date***, then **This system no longer receives security updates!**
 
 ## How it works
 
