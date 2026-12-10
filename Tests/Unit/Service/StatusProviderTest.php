@@ -14,6 +14,7 @@ namespace Sbrodesser\UpdateStatus\Tests\Unit\Service;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
+use Sbrodesser\UpdateStatus\Domain\Dto\SecurityReleaseCheck;
 use Sbrodesser\UpdateStatus\Service\StatusCalculator;
 use Sbrodesser\UpdateStatus\Service\StatusProvider;
 use Sbrodesser\UpdateStatus\Storage\StatusStorage;
@@ -219,6 +220,41 @@ final class StatusProviderTest extends UnitTestCase
         $status = $this->createSubject('13.4.40', $settings)->getInstalledVersionStatus();
 
         self::assertSame($expected ? $fetchedAt : null, $status?->outdatedCheckAt?->getTimestamp());
+    }
+
+    /**
+     * Releases of TYPO3 13: 13.4.39 regular, 13.4.40 security, 13.4.41 regular
+     *
+     * @return iterable<string, array{string, string, SecurityReleaseCheck|null, bool|null}>
+     */
+    public static function missingSecurityFixesDataProvider(): iterable
+    {
+        $check = new SecurityReleaseCheck('13', '13.4.41', '13.4.40');
+        yield 'up to date' => ['13.4.41', 'regular', null, false];
+        yield 'latest release is a security release' => ['13.4.39', 'security', null, true];
+        yield 'security release between installed and latest release' => ['13.4.39', 'regular', $check, true];
+        yield 'security release installed' => ['13.4.40', 'regular', $check, false];
+        yield 'no security release at all' => ['13.4.39', 'regular', new SecurityReleaseCheck('13', '13.4.41', null), false];
+        yield 'not checked yet' => ['13.4.39', 'regular', null, null];
+        yield 'checked for an older latest release' => ['13.4.39', 'regular', new SecurityReleaseCheck('13', '13.4.40', '13.4.35'), null];
+        yield 'checked for another major version' => ['13.4.39', 'regular', new SecurityReleaseCheck('12', '13.4.41', '13.4.35'), null];
+        yield 'type unknown, checked' => ['13.4.40', '', $check, false];
+    }
+
+    #[Test]
+    #[DataProvider('missingSecurityFixesDataProvider')]
+    public function missingSecurityFixesAreDetected(string $installedVersion, string $latestType, ?SecurityReleaseCheck $check, ?bool $expected): void
+    {
+        $latestRelease = ['version' => '13.4.41', 'date' => '2026-12-08T11:48:09+01:00'];
+        if ($latestType !== '') {
+            $latestRelease['type'] = $latestType;
+        }
+        $this->storage->setLatestReleases(['13' => $latestRelease], $installedVersion, 0);
+        if ($check instanceof SecurityReleaseCheck) {
+            $this->storage->setSecurityReleaseCheck($check);
+        }
+
+        self::assertSame($expected, $this->createSubject($installedVersion)->getInstalledVersionStatus()?->isMissingSecurityFixes);
     }
 
     private function storeReleases(string $installedVersion, int $fetchedAt = 0): void

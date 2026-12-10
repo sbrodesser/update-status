@@ -191,6 +191,17 @@ shows a warning that names the setting.
     get.typo3.org does not list yet, e.g. an installed development version,
     may have no release.
 
+..  confval:: latestSecurityReleaseEndpoint
+    :name: latest-security-release-endpoint
+    :type: string
+    :default: `major/{major}/release/latest/security`
+
+    Path of the latest security release, with the same rules as
+    `latestReleaseEndpoint`. It is only requested if an update is available
+    whose latest release is no security release, and then once per latest
+    release, see :ref:`display-security-updates`. If the path answers HTTP 404,
+    the update fails with an error.
+
 ..  confval:: httpTimeout
     :name: http-timeout
     :type: integer

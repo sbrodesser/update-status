@@ -136,6 +136,13 @@ InstalledVersion
     :php:`null` if no end of support is known, e.g. for 14.2.0, as get.typo3.org
     only provides it for LTS versions
 
+:php:`?bool $isMissingSecurityFixes`
+    Whether a newer release with security fixes is available, also if it lies
+    between the installed and the latest release, see
+    :ref:`display-security-updates`. The type of the latest release alone
+    doesn't tell this. :php:`false` if the installed version is up to date,
+    :php:`null` if unknown
+
 ..  _developer-dto-major-version:
 
 MajorVersion

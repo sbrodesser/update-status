@@ -40,6 +40,23 @@ final class BackendBadgeBuilderTest extends UnitTestCase
     }
 
     #[Test]
+    public function updateWithoutSecurityFixesGetsOrangeBadge(): void
+    {
+        $status = new InstalledVersionStatus(
+            '14.3.11',
+            '14',
+            new Release('14.3.12', new \DateTimeImmutable('2026-11-17')),
+            null,
+            900,
+            isMissingSecurityFixes: false,
+        );
+
+        $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($status);
+
+        self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'warning']], $badges);
+    }
+
+    #[Test]
     public function remainingDaysAreShownIfEnabled(): void
     {
         $badges = $this->createSubject(new ExtensionSettings())->build($this->createStatus('14.3.12', 900));

@@ -52,7 +52,25 @@ readonly class Typo3ApiClient
      */
     public function fetchLatestRelease(string $majorVersion): ?array
     {
-        $endpoint = str_replace('{major}', rawurlencode($majorVersion), $this->settings->latestReleaseEndpoint);
+        return $this->fetchRelease($this->settings->latestReleaseEndpoint, $majorVersion);
+    }
+
+    /**
+     * @return array<mixed>|null Null if the major version has no security release
+     * @throws ReleaseNotFoundException
+     */
+    public function fetchLatestSecurityRelease(string $majorVersion): ?array
+    {
+        return $this->fetchRelease($this->settings->latestSecurityReleaseEndpoint, $majorVersion);
+    }
+
+    /**
+     * @return array<mixed>|null
+     * @throws ReleaseNotFoundException
+     */
+    private function fetchRelease(string $endpointTemplate, string $majorVersion): ?array
+    {
+        $endpoint = str_replace('{major}', rawurlencode($majorVersion), $endpointTemplate);
         $data = $this->get($endpoint) ?? throw new ReleaseNotFoundException(
             sprintf('Request to "%s" returned HTTP 404.', $this->settings->apiBaseUrl . $endpoint),
             1796299213,

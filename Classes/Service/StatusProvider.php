@@ -15,6 +15,7 @@ use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
 use Sbrodesser\UpdateStatus\Domain\Dto\InstalledVersionStatus;
 use Sbrodesser\UpdateStatus\Domain\Dto\MajorVersionData;
 use Sbrodesser\UpdateStatus\Domain\Dto\Release;
+use Sbrodesser\UpdateStatus\Domain\Dto\SecurityReleaseCheck;
 use Sbrodesser\UpdateStatus\Storage\StatusStorage;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\Exception\AspectNotFoundException;
@@ -75,7 +76,32 @@ readonly class StatusProvider
             $eltsRemainingDays,
             $this->outdatedCheckAt(),
             $this->calculator->isSupersededMinorVersion($installedVersion, $majorVersion, $latestRelease),
+            $this->isMissingSecurityFixes($installedVersion, $majorVersionKey, $latestRelease),
         );
+    }
+
+    /**
+     * The type of the latest release only tells whether it is a security release itself. An older security release
+     * between the installed and the latest release is found with the stored latest security release.
+     *
+     * @return bool|null Null if unknown
+     */
+    private function isMissingSecurityFixes(string $installedVersion, string $majorVersionKey, ?Release $latestRelease): ?bool
+    {
+        if (!$latestRelease instanceof Release) {
+            return null;
+        }
+        if (version_compare($installedVersion, $latestRelease->version, '>=')) {
+            return false;
+        }
+        if ($latestRelease->isSecurityRelease === true) {
+            return true;
+        }
+        $check = $this->storage->getSecurityReleaseCheck();
+        if (!$check instanceof SecurityReleaseCheck || !$check->isFor($majorVersionKey, $latestRelease->version)) {
+            return null;
+        }
+        return $check->securityVersion !== null && version_compare($installedVersion, $check->securityVersion, '<');
     }
 
     /**

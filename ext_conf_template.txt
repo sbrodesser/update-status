@@ -4,6 +4,8 @@ apiBaseUrl = https://get.typo3.org/api/v1/
 majorEndpoint = major/
 # cat=api; type=string; label=Latest release endpoint: Path like the major versions endpoint, must contain {major}, which is replaced by the major version, e.g. 14
 latestReleaseEndpoint = major/{major}/release/latest
+# cat=api; type=string; label=Latest security release endpoint: Path like the latest release endpoint, must contain {major}. Only requested if an update without security fixes is available
+latestSecurityReleaseEndpoint = major/{major}/release/latest/security
 # cat=api; type=int+; label=HTTP timeout in seconds (1 to 30)
 httpTimeout = 20
 # cat=update; type=int+; label=Refresh interval for latest releases in seconds (default is one day, 3600 to 604800)

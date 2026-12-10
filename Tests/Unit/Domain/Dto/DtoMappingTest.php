@@ -152,6 +152,39 @@ final class DtoMappingTest extends UnitTestCase
 
         self::assertSame('14.3.12', $release->version);
         self::assertSame('2026-11-17T10:55:22+01:00', $release->date->format(\DateTimeInterface::ATOM));
+        self::assertTrue($release->isSecurityRelease);
+    }
+
+    /**
+     * @return iterable<string, array{mixed, bool|null}>
+     */
+    public static function releaseTypeDataProvider(): iterable
+    {
+        yield 'security' => ['security', true];
+        yield 'regular' => ['regular', false];
+        yield 'missing, e.g. stored by an older version' => [null, null];
+        yield 'unknown type' => ['development', null];
+        yield 'no string' => [1, null];
+    }
+
+    #[Test]
+    #[DataProvider('releaseTypeDataProvider')]
+    public function releaseTypeIsMapped(mixed $type, ?bool $expected): void
+    {
+        $release = Release::fromArray(['version' => '14.3.13', 'date' => '2026-12-08T11:48:09+01:00', 'type' => $type]);
+
+        self::assertSame($expected, $release->isSecurityRelease);
+    }
+
+    #[Test]
+    public function releaseTypeSurvivesConversionToArray(): void
+    {
+        foreach (['security', 'regular'] as $type) {
+            $release = Release::fromArray(['version' => '14.3.13', 'date' => '2026-12-08T11:48:09+01:00', 'type' => $type]);
+
+            self::assertSame($type, $release->toArray()['type'] ?? null);
+            self::assertEquals($release, Release::fromArray($release->toArray()));
+        }
     }
 
     #[Test]

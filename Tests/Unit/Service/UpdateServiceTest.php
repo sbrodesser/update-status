@@ -19,6 +19,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Sbrodesser\UpdateStatus\Api\Typo3ApiClient;
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
+use Sbrodesser\UpdateStatus\Domain\Dto\SecurityReleaseCheck;
 use Sbrodesser\UpdateStatus\Exception\ApiException;
 use Sbrodesser\UpdateStatus\Exception\ReleaseNotFoundException;
 use Sbrodesser\UpdateStatus\Service\StatusCalculator;
@@ -465,7 +466,7 @@ final class UpdateServiceTest extends UnitTestCase
             'lts' => '14.3',
         ]], $entries['majorVersions']);
         self::assertSame([
-            14 => ['version' => '14.3.12', 'date' => '2026-11-17T10:55:22+01:00'],
+            14 => ['version' => '14.3.12', 'date' => '2026-11-17T10:55:22+01:00', 'type' => 'security'],
         ], $entries['latestReleases']);
         self::assertSame(['version' => '14.3.12'], $entries['installedRelease']);
         self::assertSame('14.3', $this->storage->getMajorVersion('14')?->ltsVersion);
@@ -596,6 +597,129 @@ final class UpdateServiceTest extends UnitTestCase
         $this->createSubject('14.3.12', maxDuration: 0.01)->update();
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function noSecurityRequestDataProvider(): iterable
+    {
+        yield 'up to date' => ['14.3.13', 'regular'];
+        yield 'latest release is a security release' => ['14.3.11', 'security'];
+    }
+
+    #[Test]
+    #[DataProvider('noSecurityRequestDataProvider')]
+    public function latestSecurityReleaseIsOnlyFetchedIfNeeded(string $installedVersion, string $latestType): void
+    {
+        $apiClient = $this->mockApiClient();
+        $apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.13', $latestType));
+        $apiClient->expects($this->never())->method('fetchLatestSecurityRelease');
+
+        $this->createSubject($installedVersion)->update();
+
+        self::assertNull($this->storage->getSecurityReleaseCheck());
+    }
+
+    /**
+     * @return iterable<string, array{array<mixed>|null, string|null}>
+     */
+    public static function securityReleaseDataProvider(): iterable
+    {
+        yield 'security release' => [['version' => '14.3.12', 'date' => '2026-11-17T10:55:22+01:00', 'type' => 'security'], '14.3.12'];
+        yield 'no security release yet' => [null, null];
+    }
+
+    /**
+     * @param array<mixed>|null $securityRelease
+     */
+    #[Test]
+    #[DataProvider('securityReleaseDataProvider')]
+    public function latestSecurityReleaseIsFetchedForAnUpdateWithoutSecurityFixes(?array $securityRelease, ?string $expected): void
+    {
+        $apiClient = $this->mockApiClient();
+        $apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.13', 'regular'));
+        $apiClient->expects($this->once())->method('fetchLatestSecurityRelease')->with('14')->willReturn($securityRelease);
+
+        self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.11')->update());
+
+        self::assertEquals(new SecurityReleaseCheck('14', '14.3.13', $expected), $this->storage->getSecurityReleaseCheck());
+    }
+
+    #[Test]
+    public function latestSecurityReleaseIsOnlyFetchedOncePerLatestRelease(): void
+    {
+        $apiClient = $this->mockApiClient();
+        $this->storeCurrentData('14.3.11', releaseAge: 86400, latestType: 'regular');
+        $this->storage->setSecurityReleaseCheck(new SecurityReleaseCheck('14', '14.3.12', '14.3.10'));
+        $apiClient->expects($this->once())->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.12', 'regular'));
+        $apiClient->expects($this->never())->method('fetchLatestSecurityRelease');
+
+        self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.11')->update());
+    }
+
+    #[Test]
+    public function latestSecurityReleaseIsFetchedAgainForANewLatestRelease(): void
+    {
+        $apiClient = $this->mockApiClient();
+        $this->storeCurrentData('14.3.11', releaseAge: 86400, latestType: 'regular');
+        $this->storage->setSecurityReleaseCheck(new SecurityReleaseCheck('14', '14.3.12', '14.3.10'));
+        $apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.13', 'regular'));
+        $apiClient->expects($this->once())->method('fetchLatestSecurityRelease')->willReturn(
+            ['version' => '14.3.12', 'date' => '2026-11-17T10:55:22+01:00', 'type' => 'security']
+        );
+
+        $this->createSubject('14.3.11')->update();
+
+        self::assertEquals(new SecurityReleaseCheck('14', '14.3.13', '14.3.12'), $this->storage->getSecurityReleaseCheck());
+    }
+
+    #[Test]
+    public function failedSecurityRequestKeepsTheLatestReleaseAndIsRetried(): void
+    {
+        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.13', 'regular'));
+        $this->apiClient->method('fetchLatestSecurityRelease')->willThrowException(new ApiException('timeout', 1));
+        $subject = $this->createSubject('14.3.11');
+
+        try {
+            $subject->update();
+            self::fail('ApiException expected');
+        } catch (ApiException) {
+        }
+
+        self::assertSame('14.3.13', $this->storage->getLatestRelease('14')?->version);
+        self::assertNull($this->storage->getSecurityReleaseCheck());
+        self::assertSame(UpdateResult::WaitingForRetry, $subject->update());
+        $this->storage->setLastErrorAt(strtotime(self::NOW) - 3600);
+        $this->expectException(ApiException::class);
+        $subject->update();
+    }
+
+    #[Test]
+    public function wrongSecurityReleaseEndpointIsAnError(): void
+    {
+        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.13', 'regular'));
+        $this->apiClient->method('fetchLatestSecurityRelease')->willThrowException(new ReleaseNotFoundException('Not found', 1796299213));
+
+        $this->expectException(ApiException::class);
+        $this->expectExceptionMessage('Check the setting "latestSecurityReleaseEndpoint"');
+        $this->createSubject('14.3.11')->update();
+    }
+
+    #[Test]
+    public function securityReleaseOfAnotherMajorVersionIsRejected(): void
+    {
+        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.13', 'regular'));
+        $this->apiClient->method('fetchLatestSecurityRelease')->willReturn($this->releaseFixture('13.4.40'));
+
+        $this->expectException(ApiException::class);
+        $this->expectExceptionCode(1796299202);
+        $this->createSubject('14.3.11')->update();
+    }
+
     private function mockApiClient(): Typo3ApiClient&MockObject
     {
         $apiClient = $this->createMock(Typo3ApiClient::class);
@@ -610,11 +734,16 @@ final class UpdateServiceTest extends UnitTestCase
         return $cacheManager;
     }
 
-    private function storeCurrentData(string $installedVersion, int $majorAge = 0, int $releaseAge = 0, bool $includesSupportedVersions = false): void
-    {
+    private function storeCurrentData(
+        string $installedVersion,
+        int $majorAge = 0,
+        int $releaseAge = 0,
+        bool $includesSupportedVersions = false,
+        ?string $latestType = null,
+    ): void {
         $now = strtotime(self::NOW);
         $this->storage->setMajorVersions($this->majorVersionsFixture(), $now - $majorAge);
-        $latestReleases = ['14' => $this->releaseFixture('14.3.12')];
+        $latestReleases = ['14' => $this->releaseFixture('14.3.12', $latestType)];
         $this->storage->setLatestReleases($latestReleases, $installedVersion, $now - $releaseAge, $includesSupportedVersions);
     }
 
@@ -630,9 +759,13 @@ final class UpdateServiceTest extends UnitTestCase
     /**
      * @return array<mixed>
      */
-    private function releaseFixture(string $version): array
+    private function releaseFixture(string $version, ?string $type = null): array
     {
-        return ['version' => $version] + self::loadJsonFixture('latest-release-14.json');
+        $release = ['version' => $version] + self::loadJsonFixture('latest-release-14.json');
+        if ($type !== null) {
+            $release['type'] = $type;
+        }
+        return $release;
     }
 
     /**

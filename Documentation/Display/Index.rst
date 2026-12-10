@@ -9,7 +9,8 @@ version: the update status and the remaining support period in days.
 The color of the icon shows whether something needs to be done:
 
 *   Green: everything is fine
-*   Orange: needs attention soon, or the status is unknown
+*   Orange: needs attention soon, e.g. an update without security fixes, or the
+    status is unknown
 *   Red: action required
 
 The screenshots are from TYPO3 v14. In v13, the icons look slightly different.
@@ -30,12 +31,20 @@ Update status
                 :width: 141px
         -   The latest release is installed.
     *   -   ..  image:: /Images/StateOutdated.png
-                :alt: Red icon: Update 14.3.12 available
+                :alt: Red icon: Update 14.3.13 available
                 :width: 182px
-        -   A newer release of the installed major version is available.
+        -   A newer release of the installed major version with
+            :ref:`security fixes <display-security-updates>` is available, or
+            it is unknown whether it contains any.
+    *   -   ..  image:: /Images/StateOutdatedWithoutSecurityFixes.png
+                :alt: Orange icon: Update 14.3.13 available
+                :width: 182px
+        -   Newer releases of the installed major version are available, but
+            none of them contains :ref:`security fixes
+            <display-security-updates>`.
     *   -   ..  image:: /Images/StateUnknown.png
                 :alt: Orange icon: Update status unknown
-                :width: 329px
+                :width: 333px
         -   No update was known at the last successful check, but that is more
             than :ref:`a week ago <updating-errors>`.
 
@@ -49,6 +58,48 @@ or not. Therefore an available update is always shown, regardless of its type.
 The texts can be changed in the :ref:`extension configuration
 <configuration-texts>`.
 
+..  _display-security-updates:
+
+Security updates
+----------------
+
+Like the status report of the TYPO3 core, the extension shows an available
+update in orange and only turns it red if the installation misses security
+fixes. A release with bugfixes only is no emergency, and if every update were
+red, the warning would lose its meaning.
+
+The type of the latest release alone doesn't tell whether security fixes are
+missing. It only says whether this release itself is a security release:
+
+..  code-block:: text
+
+    13.4.41  regular   latest release
+    13.4.40  security
+    13.4.39  regular   installed
+
+Here the latest release is a regular one, but the installation also misses the
+security fixes of 13.4.40. So the extension compares the installed version with
+the latest *security* release, as the core does:
+
+*   **No update available:** nothing more is needed.
+*   **The latest release is a security release:** red, nothing more is needed,
+    as the type is part of the latest release.
+*   **The latest release is a regular one:** the command
+    :ref:`update-status:update <updating-command>` fetches the latest security
+    release once, see :confval:`latestSecurityReleaseEndpoint
+    <latest-security-release-endpoint>`. It is only fetched again when a new
+    release is published. Red if the installed version is older than the
+    latest security release, otherwise orange.
+
+As long as the latest security release is unknown, e.g. because the request
+failed, the update is shown in red. In case of doubt, the warning is stronger.
+
+The release numbers don't tell whether a release lies between the installed
+and the latest one, as TYPO3 skips numbers: there is no 13.4.38. The list of all
+releases of a major version would answer the question with one request, but it
+contains every release with checksums: about 10 to 30 KB per major version and
+day, growing with each release, instead of about 0.5 KB for the latest release.
+
 ..  _display-support:
 
 Remaining support
@@ -61,18 +112,18 @@ Remaining support
     *   -   Display
         -   Meaning
     *   -   ..  image:: /Images/StateSupport.png
-                :alt: Green icon: 937 days of updates
-                :width: 152px
+                :alt: Green icon: 933 days of updates
+                :width: 154px
         -   The installed version has regular support.
     *   -   ..  image:: /Images/StateSupportEnding.png
                 :alt: Orange icon: 60 days of updates
-                :width: 145px
+                :width: 146px
         -   Regular support ends in 90 days or less. The number of days can be
             changed with
             :confval:`warningThresholdDays <warning-threshold-days>`.
     *   -   ..  image:: /Images/StateElts.png
-                :alt: Blue icon: Paid ELTS support until Apr 30, 2030
-                :width: 306px
+                :alt: Blue icon: Paid ELTS support until Jun 30, 2032
+                :width: 310px
         -   Regular support has ended, but paid :ref:`ELTS <display-elts>` is
             still available for the major version. "Version up to date" is
             :ref:`left out <display-update>` then.
@@ -143,17 +194,44 @@ data for the first time, administrators see an orange icon with "No update data
 yet: schedule the command update-status:update". Other backend users see
 nothing, even with :confval:`headerForAllUsers <header-for-all-users>`.
 
+..  image:: /Images/StateNoData.png
+    :alt: Orange icon: No update data yet
+    :width: 431px
+
 ..  _display-release-unknown:
 
 Latest version unknown
 ======================
 
 If the support data is stored but the latest release of the installed major
-version is not, e.g. because the request :ref:`times out <updating-errors>`,
-administrators see an orange icon with "Latest version unknown: check the
-command update-status:update and the log". The remaining support alone would
-suggest that everything is fine, so it is not shown then. Other backend users
-see nothing, even with :confval:`headerForAllUsers <header-for-all-users>`.
+version is not, administrators see an orange icon with "Latest version unknown:
+check the command update-status:update and the log". The remaining support alone
+would suggest that everything is fine, so it is not shown then. Other backend
+users see nothing, even with :confval:`headerForAllUsers
+<header-for-all-users>`.
+
+..  image:: /Images/StateReleaseUnknown.png
+    :alt: Orange icon: Latest version unknown
+    :width: 513px
+
+The command :ref:`update-status:update <updating-command>` fetches the support
+data and the latest release with separate requests and stores the support data
+first. get.typo3.org is often slow, so the second request may :ref:`time out
+<updating-errors>` although the first one succeeded. This happens in two
+situations:
+
+*   **On the first run:** the support data is stored, but the latest release has
+    never been fetched.
+*   **After an upgrade to a new major version,** e.g. from 13 to 14: the stored
+    latest release belongs to the old major version, and the one of the new
+    major version is still missing.
+
+The display stays until a later run fetches the latest release. After an error,
+the next attempt follows after the :confval:`retryInterval <retry-interval>`.
+If the warning doesn't go away, run the command manually to see the error, and
+increase the :confval:`httpTimeout <http-timeout>` if the request times out. As
+long as a latest release is stored, a failed request doesn't cause this warning:
+the stored data stays in use.
 
 ..  _display-none:
 

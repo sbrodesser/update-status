@@ -16,6 +16,7 @@ use Sbrodesser\UpdateStatus\Api\Typo3ApiClient;
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
 use Sbrodesser\UpdateStatus\Domain\Dto\MajorVersionData;
 use Sbrodesser\UpdateStatus\Domain\Dto\Release;
+use Sbrodesser\UpdateStatus\Domain\Dto\SecurityReleaseCheck;
 use Sbrodesser\UpdateStatus\Exception\ApiException;
 use Sbrodesser\UpdateStatus\Exception\ReleaseNotFoundException;
 use Sbrodesser\UpdateStatus\Storage\StatusStorage;
@@ -83,6 +84,7 @@ readonly class UpdateService
         try {
             $majorVersionsChanged = $updateMajorVersions && $this->fetchMajorVersions($now);
             $releasesChanged = $this->fetchLatestReleases($now, $startedAt);
+            $releasesChanged = $this->fetchLatestSecurityRelease($startedAt) || $releasesChanged;
             $this->storage->setLastErrorAt(0);
             return UpdateResult::Updated;
         } catch (ApiException $exception) {
@@ -166,6 +168,54 @@ readonly class UpdateService
             $now->getTimestamp(),
             $this->settings->fetchSupportedVersions,
         );
+    }
+
+    /**
+     * Only needed for an update of the installed version that is not a security release itself, and only once per
+     * latest release. Fetching all releases instead would transfer far more data every day.
+     *
+     * @return bool Whether the stored check changed
+     * @throws ApiException
+     */
+    private function fetchLatestSecurityRelease(float $startedAt): bool
+    {
+        $latestRelease = $this->latestReleaseWithoutSecurityCheck();
+        if (!$latestRelease instanceof Release) {
+            return false;
+        }
+        $majorVersionKey = $this->installedMajorKey();
+        $this->assertWithinMaxDuration($startedAt);
+        try {
+            $rawRelease = $this->apiClient->fetchLatestSecurityRelease($majorVersionKey);
+        } catch (ReleaseNotFoundException $exception) {
+            $message = sprintf(
+                'The latest security release endpoint "%s" returned HTTP 404 for TYPO3 %s. Check the setting "latestSecurityReleaseEndpoint".',
+                $this->settings->latestSecurityReleaseEndpoint,
+                $majorVersionKey,
+            );
+            throw new ApiException($message, 1796939686, $exception);
+        }
+        $securityVersion = $rawRelease !== null ? $this->createRelease($rawRelease, $majorVersionKey)->version : null;
+
+        return $this->storage->setSecurityReleaseCheck(new SecurityReleaseCheck($majorVersionKey, $latestRelease->version, $securityVersion));
+    }
+
+    /**
+     * The stored latest release of the installed major version, if it is an update without known security fixes and
+     * its latest security release has not been fetched yet.
+     */
+    private function latestReleaseWithoutSecurityCheck(): ?Release
+    {
+        $majorVersionKey = $this->installedMajorKey();
+        $latestRelease = $this->storage->getLatestRelease($majorVersionKey);
+        if (!$latestRelease instanceof Release
+            || $latestRelease->isSecurityRelease === true
+            || version_compare($this->typo3Version->getVersion(), $latestRelease->version, '>=')
+        ) {
+            return null;
+        }
+        $check = $this->storage->getSecurityReleaseCheck();
+        return $check instanceof SecurityReleaseCheck && $check->isFor($majorVersionKey, $latestRelease->version) ? null : $latestRelease;
     }
 
     /**
@@ -333,7 +383,9 @@ readonly class UpdateService
         $age = $now->getTimestamp() - $this->storage->getLatestReleasesFetchedAt();
         return $age >= $this->settings->releaseRefreshInterval
             || !$this->storage->hasReleaseInformation($this->typo3Version->getVersion())
-            || $this->storage->includesSupportedVersions() !== $this->settings->fetchSupportedVersions;
+            || $this->storage->includesSupportedVersions() !== $this->settings->fetchSupportedVersions
+            // e.g. after fetching the latest security release failed
+            || $this->latestReleaseWithoutSecurityCheck() instanceof Release;
     }
 
     private function installedMajorKey(): string

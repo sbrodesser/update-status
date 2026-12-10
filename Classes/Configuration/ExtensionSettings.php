@@ -34,6 +34,7 @@ final readonly class ExtensionSettings
         public string $apiBaseUrl = 'https://get.typo3.org/api/v1/',
         public string $majorEndpoint = 'major/',
         public string $latestReleaseEndpoint = 'major/{major}/release/latest',
+        public string $latestSecurityReleaseEndpoint = 'major/{major}/release/latest/security',
         public int $httpTimeout = 20,
         public int $releaseRefreshInterval = 86400,
         public int $majorRefreshInterval = 7 * 86400,
@@ -91,11 +92,17 @@ final readonly class ExtensionSettings
             $latestReleaseEndpoint = $defaults->latestReleaseEndpoint;
             $invalidSettings[] = 'latestReleaseEndpoint';
         }
+        $latestSecurityReleaseEndpoint = self::endpoint($configuration, 'latestSecurityReleaseEndpoint', $defaults->latestSecurityReleaseEndpoint, '{major}');
+        if ($latestSecurityReleaseEndpoint === null) {
+            $latestSecurityReleaseEndpoint = $defaults->latestSecurityReleaseEndpoint;
+            $invalidSettings[] = 'latestSecurityReleaseEndpoint';
+        }
 
         return new self(
             apiBaseUrl: rtrim($apiBaseUrl, '/') . '/',
             majorEndpoint: $majorEndpoint,
             latestReleaseEndpoint: $latestReleaseEndpoint,
+            latestSecurityReleaseEndpoint: $latestSecurityReleaseEndpoint,
             httpTimeout: self::positiveInt($configuration, 'httpTimeout', $defaults->httpTimeout, max: self::MAX_HTTP_TIMEOUT),
             releaseRefreshInterval: self::interval($configuration, 'releaseRefreshInterval', $defaults->releaseRefreshInterval, self::MIN_RELEASE_REFRESH_INTERVAL, self::MAX_RELEASE_REFRESH_INTERVAL),
             majorRefreshInterval: self::interval($configuration, 'majorRefreshInterval', $defaults->majorRefreshInterval, self::MIN_MAJOR_REFRESH_INTERVAL, self::MAX_MAJOR_REFRESH_INTERVAL),

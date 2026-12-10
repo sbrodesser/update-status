@@ -34,6 +34,10 @@ final readonly class InstalledVersionStatus
         public ?int $eltsRemainingDays = null,
         public ?\DateTimeImmutable $outdatedCheckAt = null,
         public bool $isSupersededMinorVersion = false,
+        /**
+         * Whether a newer release with security fixes is available, false if up to date, null if unknown
+         */
+        public ?bool $isMissingSecurityFixes = null,
     ) {}
 
     public function isUpToDate(): ?bool
@@ -70,7 +74,9 @@ final readonly class InstalledVersionStatus
     {
         return match (true) {
             $this->isUpToDate() === null => ReleaseState::Unknown,
-            $this->isUpToDate() === false => ReleaseState::Outdated,
+            $this->isUpToDate() === false => $this->isMissingSecurityFixes === false
+                ? ReleaseState::OutdatedWithoutSecurityFixes
+                : ReleaseState::Outdated,
             $this->outdatedCheckAt instanceof \DateTimeImmutable => ReleaseState::Unverified,
             $this->hasSecuritySupport() === false => ReleaseState::UpToDateWithoutSupport,
             default => ReleaseState::UpToDate,

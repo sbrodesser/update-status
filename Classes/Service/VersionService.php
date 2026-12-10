@@ -56,7 +56,7 @@ class VersionService
         }
         $isUpToDate = match ($status->releaseState()) {
             ReleaseState::UpToDate, ReleaseState::UpToDateWithoutSupport => true,
-            ReleaseState::Outdated => false,
+            ReleaseState::Outdated, ReleaseState::OutdatedWithoutSecurityFixes => false,
             ReleaseState::Unknown, ReleaseState::Unverified => null,
         };
         $supportEnd = $status->supportEnd;
@@ -66,6 +66,7 @@ class VersionService
             $status->latestRelease?->version,
             $isUpToDate,
             $supportEnd instanceof \DateTimeImmutable ? $this->calculator->supportPeriod($supportEnd, $this->now()) : null,
+            $status->isMissingSecurityFixes,
         );
     }
 

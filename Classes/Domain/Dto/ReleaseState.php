@@ -23,5 +23,8 @@ enum ReleaseState
     case UpToDate;
     /** Up to date, but without regular support, so "up to date" would play down the warning */
     case UpToDateWithoutSupport;
+    /** An update with security fixes is available, or it is unknown whether it contains them */
     case Outdated;
+    /** Only updates without security fixes are available */
+    case OutdatedWithoutSecurityFixes;
 }

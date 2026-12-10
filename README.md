@@ -19,12 +19,12 @@ This extension puts both next to the TYPO3 version in the backend header, where 
 
 *Update status and remaining support next to the TYPO3 version, as shown on December 9th, 2026.*
 
-- **Version up to date** or **Update *x.y.z* available**
+- **Version up to date** or **Update *x.y.z* available**, in red if security fixes are missing, otherwise in orange
 - ***n* days of updates**, after the end of regular support **Paid ELTS support available until *date***, then **This system no longer receives security updates!**
 
 ## How it works
 
-1. **Fetch:** The extension asks the public API of [get.typo3.org](https://get.typo3.org) for the support periods of the TYPO3 versions and the latest release of the installed major version.
+1. **Fetch:** The extension asks the public API of [get.typo3.org](https://get.typo3.org) for the support periods of the TYPO3 versions and the latest release of the installed major version. If that is no security release, it also asks once for the latest security release.
 2. **Store:** The result is saved in the TYPO3 registry (database table `sys_registry`).
 3. **Show:** The backend compares the stored data with the installed version.
 

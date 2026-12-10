@@ -136,6 +136,35 @@ final class Typo3ApiClientTest extends UnitTestCase
     }
 
     #[Test]
+    public function fetchLatestSecurityReleaseUsesItsEndpoint(): void
+    {
+        $httpClient = $this->createMock(ClientInterface::class);
+        $this->httpClient = $httpClient;
+        $httpClient->expects($this->once())->method('request')
+            ->with('GET', 'https://api.example.org/v1/major/13/release/latest/security')
+            ->willReturn($this->createResponse(200, '{"version":"13.4.40","type":"security"}'));
+
+        self::assertSame(['version' => '13.4.40', 'type' => 'security'], $this->createSubject()->fetchLatestSecurityRelease('13'));
+    }
+
+    #[Test]
+    public function fetchLatestSecurityReleaseReturnsNullForAnEmptyList(): void
+    {
+        $this->httpClient->method('request')->willReturn($this->createResponse(200, '[]'));
+
+        self::assertNull($this->createSubject()->fetchLatestSecurityRelease('14'));
+    }
+
+    #[Test]
+    public function fetchLatestSecurityReleaseThrowsReleaseNotFoundExceptionOnHttp404(): void
+    {
+        $this->httpClient->method('request')->willReturn($this->createResponse(404, '{"status":404}'));
+
+        $this->expectException(ReleaseNotFoundException::class);
+        $this->createSubject()->fetchLatestSecurityRelease('14');
+    }
+
+    #[Test]
     public function fetchLatestReleaseRejectsAnEmptyObject(): void
     {
         $this->httpClient->method('request')->willReturn($this->createResponse(200, '{}'));

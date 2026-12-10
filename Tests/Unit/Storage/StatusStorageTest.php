@@ -13,6 +13,7 @@ namespace Sbrodesser\UpdateStatus\Tests\Unit\Storage;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Sbrodesser\UpdateStatus\Domain\Dto\SecurityReleaseCheck;
 use Sbrodesser\UpdateStatus\Storage\StatusStorage;
 use Sbrodesser\UpdateStatus\Tests\Unit\Fixtures\TestDataTrait;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -68,5 +69,47 @@ final class StatusStorageTest extends UnitTestCase
         self::assertNull($subject->getLatestRelease('13'));
         self::assertSame('14.3.12', $subject->getLatestRelease('14')?->version);
         self::assertSame([14], array_keys($subject->getLatestReleases()));
+    }
+
+    /**
+     * @return iterable<string, array{string|null}>
+     */
+    public static function securityReleaseCheckDataProvider(): iterable
+    {
+        yield 'with security release' => ['13.4.40'];
+        yield 'without security release' => [null];
+    }
+
+    #[Test]
+    #[DataProvider('securityReleaseCheckDataProvider')]
+    public function securityReleaseCheckIsStored(?string $securityVersion): void
+    {
+        $subject = new StatusStorage($this->createInMemoryRegistry());
+        $check = new SecurityReleaseCheck('13', '13.4.41', $securityVersion);
+
+        self::assertTrue($subject->setSecurityReleaseCheck($check));
+        self::assertFalse($subject->setSecurityReleaseCheck($check));
+        self::assertEquals($check, $subject->getSecurityReleaseCheck());
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidSecurityReleaseCheckDataProvider(): iterable
+    {
+        yield 'no array' => ['13.4.40'];
+        yield 'missing latest version' => [['major' => '13', 'securityVersion' => '13.4.40']];
+        yield 'invalid security version' => [['major' => '13', 'latestVersion' => '13.4.41', 'securityVersion' => '<b>13</b>']];
+        yield 'invalid latest version' => [['major' => '13', 'latestVersion' => 13, 'securityVersion' => null]];
+    }
+
+    #[Test]
+    #[DataProvider('invalidSecurityReleaseCheckDataProvider')]
+    public function invalidSecurityReleaseCheckIsUnknown(mixed $invalidCheck): void
+    {
+        $subject = new StatusStorage($this->createInMemoryRegistry());
+        $this->registryEntries['update_status']['securityReleaseCheck'] = $invalidCheck;
+
+        self::assertNull($subject->getSecurityReleaseCheck());
     }
 }

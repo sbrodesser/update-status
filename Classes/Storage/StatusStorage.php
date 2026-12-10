@@ -13,6 +13,7 @@ namespace Sbrodesser\UpdateStatus\Storage;
 
 use Sbrodesser\UpdateStatus\Domain\Dto\MajorVersionData;
 use Sbrodesser\UpdateStatus\Domain\Dto\Release;
+use Sbrodesser\UpdateStatus\Domain\Dto\SecurityReleaseCheck;
 use TYPO3\CMS\Core\Registry;
 
 /**
@@ -28,6 +29,7 @@ readonly class StatusStorage
     private const INCLUDES_SUPPORTED_VERSIONS = 'includesSupportedVersions';
     private const INSTALLED_RELEASE = 'installedRelease';
     private const LAST_ERROR_AT = 'lastErrorAt';
+    private const SECURITY_RELEASE_CHECK = 'securityReleaseCheck';
 
     public function __construct(
         private Registry $registry,
@@ -139,6 +141,27 @@ readonly class StatusStorage
     {
         $installedRelease = $this->getArray(self::INSTALLED_RELEASE);
         return ($installedRelease['version'] ?? null) === $version;
+    }
+
+    /**
+     * @return bool Whether the stored check changed
+     */
+    public function setSecurityReleaseCheck(SecurityReleaseCheck $check): bool
+    {
+        return $this->set(self::SECURITY_RELEASE_CHECK, $check->toArray());
+    }
+
+    public function getSecurityReleaseCheck(): ?SecurityReleaseCheck
+    {
+        $data = $this->getArray(self::SECURITY_RELEASE_CHECK);
+        if ($data === []) {
+            return null;
+        }
+        try {
+            return SecurityReleaseCheck::fromArray($data);
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
     }
 
     public function setLastErrorAt(int $timestamp): void

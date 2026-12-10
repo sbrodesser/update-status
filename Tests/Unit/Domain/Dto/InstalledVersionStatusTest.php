@@ -126,6 +126,32 @@ final class InstalledVersionStatusTest extends UnitTestCase
     }
 
     /**
+     * @return iterable<string, array{bool|null, ReleaseState}>
+     */
+    public static function missingSecurityFixesDataProvider(): iterable
+    {
+        yield 'security fixes missing' => [true, ReleaseState::Outdated];
+        yield 'unknown whether security fixes are missing' => [null, ReleaseState::Outdated];
+        yield 'no security fixes missing' => [false, ReleaseState::OutdatedWithoutSecurityFixes];
+    }
+
+    #[Test]
+    #[DataProvider('missingSecurityFixesDataProvider')]
+    public function updateWithoutSecurityFixesHasItsOwnState(?bool $isMissingSecurityFixes, ReleaseState $expected): void
+    {
+        $status = new InstalledVersionStatus(
+            '14.3.11',
+            '14',
+            new Release('14.3.12', new \DateTimeImmutable('2026-11-17')),
+            null,
+            10,
+            isMissingSecurityFixes: $isMissingSecurityFixes,
+        );
+
+        self::assertSame($expected, $status->releaseState());
+    }
+
+    /**
      * @return iterable<string, array{int|null, int|null, bool, SupportState}>
      */
     public static function supportStateDataProvider(): iterable

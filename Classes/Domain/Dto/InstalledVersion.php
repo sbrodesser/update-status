@@ -22,11 +22,14 @@ final readonly class InstalledVersion
      * @param bool|null $isUpToDate Null if unknown, e.g. because the last check is too long ago
      * @param SupportPeriod|null $support Regular support, also in the ELTS period (see MajorVersion::$eltsSupport).
      *                                    Null if no end of support is known, e.g. for releases before the LTS version
+     * @param bool|null $isMissingSecurityFixes Whether a newer release with security fixes is available, also between the
+     *                                          installed and the latest release. False if up to date, null if unknown
      */
     public function __construct(
         public string $version,
         public ?string $latestRelease,
         public ?bool $isUpToDate,
         public ?SupportPeriod $support,
+        public ?bool $isMissingSecurityFixes = null,
     ) {}
 }

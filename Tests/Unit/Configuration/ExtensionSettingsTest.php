@@ -146,6 +146,8 @@ final class ExtensionSettingsTest extends UnitTestCase
         yield 'unknown placeholder besides {major}' => ['latestReleaseEndpoint', 'major/{major}/release/{type}'];
         yield 'single brace' => ['latestReleaseEndpoint', 'major/{major}/release/latest}'];
         yield 'nested braces' => ['latestReleaseEndpoint', 'major/{{major}}/release/latest'];
+        yield 'security release without placeholder' => ['latestSecurityReleaseEndpoint', 'major/14/release/latest/security'];
+        yield 'security release with parent directory' => ['latestSecurityReleaseEndpoint', 'major/{major}/../../x'];
     }
 
     #[Test]
@@ -153,12 +155,23 @@ final class ExtensionSettingsTest extends UnitTestCase
     public function invalidEndpointFallsBackToDefault(string $key, string $endpoint): void
     {
         $defaults = new ExtensionSettings();
+        $settings = ExtensionSettings::fromArray([$key => $endpoint]);
 
         self::assertSame(
-            [$defaults->majorEndpoint, $defaults->latestReleaseEndpoint],
-            [ExtensionSettings::fromArray([$key => $endpoint])->majorEndpoint, ExtensionSettings::fromArray([$key => $endpoint])->latestReleaseEndpoint]
+            [$defaults->majorEndpoint, $defaults->latestReleaseEndpoint, $defaults->latestSecurityReleaseEndpoint],
+            [$settings->majorEndpoint, $settings->latestReleaseEndpoint, $settings->latestSecurityReleaseEndpoint]
         );
-        self::assertSame([$key], ExtensionSettings::fromArray([$key => $endpoint])->invalidSettings);
+        self::assertSame([$key], $settings->invalidSettings);
+    }
+
+    #[Test]
+    public function latestSecurityReleaseEndpointIsRead(): void
+    {
+        self::assertSame('major/{major}/release/latest/security', (new ExtensionSettings())->latestSecurityReleaseEndpoint);
+        self::assertSame(
+            'mirror/{major}/security',
+            ExtensionSettings::fromArray(['latestSecurityReleaseEndpoint' => '/mirror/{major}/security'])->latestSecurityReleaseEndpoint
+        );
     }
 
     #[Test]

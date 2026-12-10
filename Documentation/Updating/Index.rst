@@ -7,7 +7,9 @@ Updating the data
 The data comes from the public API of `get.typo3.org <https://get.typo3.org>`__
 and is stored in the TYPO3 registry (database table :sql:`sys_registry`). By
 default, the latest release is fetched once a day and the support periods once a
-week.
+week. If an update without known security fixes is available, the latest
+security release is fetched once for each new release, see
+:ref:`display-security-updates`.
 
 Only the command :ref:`update-status:update <updating-command>` fetches the
 data.
