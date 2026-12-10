@@ -57,6 +57,14 @@ readonly class BackendBadgeBuilder
     }
 
     /**
+     * @return list<array{text: string, state: string}>
+     */
+    public function buildForUnknownRelease(): array
+    {
+        return [['text' => $this->texts->releaseUnknownText(), 'state' => self::STATE_WARNING]];
+    }
+
+    /**
      * @return array{text: string, state: string}|null
      */
     private function releaseBadge(InstalledVersionStatus $status): ?array

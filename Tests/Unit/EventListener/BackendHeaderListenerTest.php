@@ -91,24 +91,44 @@ final class BackendHeaderListenerTest extends UnitTestCase
         self::assertSame([], $this->instructions);
     }
 
-    /**
-     * @return iterable<string, array{InstalledVersionStatus|null}>
-     */
-    public static function unknownStatusDataProvider(): iterable
-    {
-        yield 'no data' => [null];
-        yield 'unknown latest release' => [new InstalledVersionStatus('14.3.12', '14', null, null, 900)];
-    }
-
     #[Test]
-    #[DataProvider('unknownStatusDataProvider')]
-    public function headerIsUnchangedWithoutKnownLatestRelease(?InstalledVersionStatus $status): void
+    public function headerIsUnchangedWithoutStatus(): void
     {
-        $this->status = $status;
+        $this->status = null;
 
         $this->createSubject(new ExtensionSettings(), true)->__invoke($this->createEvent());
 
         self::assertSame([], $this->instructions);
+    }
+
+    /**
+     * @return iterable<string, array{bool, BackendDisplay, list<array{text: string, state: string}>}>
+     */
+    public static function unknownLatestReleaseDataProvider(): iterable
+    {
+        $badges = [['text' => 'status.releaseUnknown', 'state' => 'warning']];
+        yield 'admin' => [true, BackendDisplay::Header, $badges];
+        yield 'admin, header and dropdown' => [true, BackendDisplay::Both, $badges];
+        yield 'admin, dropdown only' => [true, BackendDisplay::Dropdown, []];
+        yield 'editor, header for all users' => [false, BackendDisplay::Header, []];
+    }
+
+    /**
+     * The support period alone would be misleading, so only administrators get a warning that the latest release is
+     * unknown, e.g. because fetching it times out.
+     *
+     * @param list<array{text: string, state: string}> $expectedBadges
+     */
+    #[Test]
+    #[DataProvider('unknownLatestReleaseDataProvider')]
+    public function adminsAreWarnedWithoutKnownLatestRelease(bool $isAdmin, BackendDisplay $backendDisplay, array $expectedBadges): void
+    {
+        $this->status = new InstalledVersionStatus('14.3.12', '14', null, null, 900);
+        $settings = new ExtensionSettings(backendDisplay: $backendDisplay, headerForAllUsers: true);
+
+        $this->createSubject($settings, $isAdmin)->__invoke($this->createEvent());
+
+        $this->assertBadges($expectedBadges);
     }
 
     /**
@@ -141,10 +161,19 @@ final class BackendHeaderListenerTest extends UnitTestCase
 
         $this->createSubject($settings, $isAdmin)->__invoke($this->createEvent());
 
+        $this->assertBadges($expectedBadges);
+    }
+
+    /**
+     * @param list<array{text: string, state: string}> $expectedBadges
+     */
+    private function assertBadges(array $expectedBadges): void
+    {
         if ($expectedBadges === []) {
             self::assertSame([], $this->instructions);
             return;
         }
+        self::assertCount(1, $this->instructions);
         $items = $this->instructions[0]->jsonSerialize()['items'] ?? null;
         self::assertIsArray($items);
         self::assertIsArray($items[0] ?? null);

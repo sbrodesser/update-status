@@ -86,6 +86,19 @@ final class BackendHeaderListenerTest extends FunctionalTestCase
         self::assertStringContainsString('schedule the command update-status:update', $this->renderBackend(self::ADMIN));
     }
 
+    #[Test]
+    public function adminIsWarnedIfTheLatestReleaseIsUnknown(): void
+    {
+        $this->get(ExtensionConfiguration::class)->set('update_status', ['backendDisplay' => 'header']);
+        $typo3Version = new Typo3Version();
+        $this->get(StatusStorage::class)->setMajorVersions(
+            [['version' => $typo3Version->getMajorVersion(), 'lts' => $typo3Version->getBranch(), 'maintained_until' => '2099-12-31T00:00:00+01:00']],
+            time()
+        );
+
+        self::assertStringContainsString('Latest version unknown', $this->renderBackend(self::ADMIN));
+    }
+
     private function storeCurrentVersionAsLatestRelease(): void
     {
         $typo3Version = new Typo3Version();

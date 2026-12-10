@@ -32,6 +32,11 @@ readonly class StatusTexts
         return $this->labelService->format('status.noData');
     }
 
+    public function releaseUnknownText(): string
+    {
+        return $this->labelService->format('status.releaseUnknown');
+    }
+
     public function upToDateText(): string
     {
         return $this->labelService->format('status.upToDate', $this->settings->upToDateText);

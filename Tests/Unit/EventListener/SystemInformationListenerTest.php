@@ -238,11 +238,20 @@ final class SystemInformationListenerTest extends UnitTestCase
     }
 
     #[Test]
-    public function onlySecuritySupportIsShownWithoutKnownLatestRelease(): void
+    public function unknownLatestReleaseAddsWarningMessageNextToSecuritySupport(): void
     {
         $status = new InstalledVersionStatus('14.3.12', '14', null, new \DateTimeImmutable('2029-06-30'), 900);
+        $entries = [];
+        $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
+        $toolbarItem->method('addSystemInformation')->willReturnCallback(
+            static function (string $title, string $value, string $icon, InformationStatus $status) use (&$entries): void {
+                $entries[$title] = [$value, $status];
+            }
+        );
+        $toolbarItem->expects($this->once())->method('addSystemMessage')->with('status.releaseUnknown', InformationStatus::WARNING);
 
-        $entries = $this->collectEntries(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $status);
+        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $status)
+            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
 
         self::assertSame(['dropdown.securitySupport' => ['status.remainingDays 900', InformationStatus::NOTICE]], $entries);
     }

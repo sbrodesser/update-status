@@ -66,6 +66,9 @@ Possible causes:
     :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`.
 *   get.typo3.org is slow. Increase the :confval:`httpTimeout <http-timeout>`.
 
+If only the request for the latest release fails, administrators see
+:ref:`"Latest version unknown" <display-release-unknown>` instead of the status.
+
 If the last successful check is more than a week old, the backend shows "Update
 status unknown" instead of "Version up to date". With a
 :confval:`releaseRefreshInterval <release-refresh-interval>` of more than half a

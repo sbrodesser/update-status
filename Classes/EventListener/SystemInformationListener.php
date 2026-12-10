@@ -67,6 +67,7 @@ final readonly class SystemInformationListener
     private function addLatestReleaseEntry(SystemInformationToolbarItem $toolbarItem, InstalledVersionStatus $status): void
     {
         if (!$status->latestRelease instanceof Release) {
+            $toolbarItem->addSystemMessage(htmlspecialchars($this->texts->releaseUnknownText()), InformationStatus::WARNING);
             return;
         }
         [$text, $icon, $informationStatus] = match ($status->releaseState()) {

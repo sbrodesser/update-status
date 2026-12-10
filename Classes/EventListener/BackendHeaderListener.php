@@ -13,6 +13,7 @@ namespace Sbrodesser\UpdateStatus\EventListener;
 
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
 use Sbrodesser\UpdateStatus\Domain\Dto\InstalledVersionStatus;
+use Sbrodesser\UpdateStatus\Domain\Dto\ReleaseState;
 use Sbrodesser\UpdateStatus\Service\BackendBadgeBuilder;
 use Sbrodesser\UpdateStatus\Service\StatusProvider;
 use TYPO3\CMS\Backend\Controller\Event\AfterBackendPageRenderEvent;
@@ -49,8 +50,10 @@ final readonly class BackendHeaderListener
             return;
         }
         $status = $this->statusProvider->getInstalledVersionStatus();
-        if ($status instanceof InstalledVersionStatus) {
+        if ($status instanceof InstalledVersionStatus && $status->releaseState() !== ReleaseState::Unknown) {
             $badges = $this->badgeBuilder->build($status);
+        } elseif ($status instanceof InstalledVersionStatus) {
+            $badges = $isAdmin ? $this->badgeBuilder->buildForUnknownRelease() : [];
         } elseif ($isAdmin && $this->statusProvider->isAwaitingFirstUpdate()) {
             $badges = $this->badgeBuilder->buildForMissingData();
         } else {

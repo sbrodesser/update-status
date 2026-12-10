@@ -32,6 +32,10 @@
 				<source>No update data yet: schedule the command update-status:update</source>
 				<target>Noch keine Update-Daten: Befehl update-status:update im Scheduler einrichten</target>
 			</trans-unit>
+			<trans-unit id="status.releaseUnknown" resname="status.releaseUnknown">
+				<source>Latest version unknown: check the command update-status:update and the log</source>
+				<target>Neueste Version unbekannt: Befehl update-status:update und Log prüfen</target>
+			</trans-unit>
 			<trans-unit id="report.noData.value" resname="report.noData.value">
 				<source>No data</source>
 				<target>Keine Daten</target>

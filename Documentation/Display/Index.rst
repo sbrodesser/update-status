@@ -143,6 +143,18 @@ data for the first time, administrators see an orange icon with "No update data
 yet: schedule the command update-status:update". Other backend users see
 nothing, even with :confval:`headerForAllUsers <header-for-all-users>`.
 
+..  _display-release-unknown:
+
+Latest version unknown
+======================
+
+If the support data is stored but the latest release of the installed major
+version is not, e.g. because the request :ref:`times out <updating-errors>`,
+administrators see an orange icon with "Latest version unknown: check the
+command update-status:update and the log". The remaining support alone would
+suggest that everything is fine, so it is not shown then. Other backend users
+see nothing, even with :confval:`headerForAllUsers <header-for-all-users>`.
+
 ..  _display-none:
 
 No display
@@ -167,4 +179,5 @@ the system information dropdown shows:
     end of ELTS after the end of regular support.
 *   An error message after the end of ELTS, or of regular support without ELTS,
     and for superseded sprint releases.
-*   A warning as long as no data has been fetched.
+*   A warning as long as no data has been fetched, or if the latest release is
+    unknown.

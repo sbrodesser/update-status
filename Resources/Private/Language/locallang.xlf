@@ -25,6 +25,9 @@
 			<trans-unit id="status.noData" resname="status.noData">
 				<source>No update data yet: schedule the command update-status:update</source>
 			</trans-unit>
+			<trans-unit id="status.releaseUnknown" resname="status.releaseUnknown">
+				<source>Latest version unknown: check the command update-status:update and the log</source>
+			</trans-unit>
 			<trans-unit id="report.noData.value" resname="report.noData.value">
 				<source>No data</source>
 			</trans-unit>
