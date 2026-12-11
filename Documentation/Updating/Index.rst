@@ -5,14 +5,10 @@ Updating the data
 =================
 
 The data comes from the public API of `get.typo3.org <https://get.typo3.org>`__
-and is stored in the TYPO3 registry (database table :sql:`sys_registry`). By
-default, the latest release is fetched once a day and the support periods once a
-week. If an update without known security fixes is available, the latest
-security release is fetched once for each new release, see
-:ref:`status-security-updates`.
-
-Only the command :ref:`update-status:update <updating-command>` fetches the
-data.
+and is stored in the TYPO3 registry (database table :sql:`sys_registry`). Only
+the command :ref:`update-status:update <updating-command>` fetches the data. By
+default, it requests the latest release once a day and the support periods once
+a week, see :ref:`updating-requests`.
 
 ..  _updating-command:
 
@@ -27,9 +23,43 @@ Run it regularly, e.g. every hour, with the scheduler task
 :guilabel:`Execute console commands` or as a cron job. It only fetches data that
 is outdated, so running it more often than the refresh intervals doesn't send
 more requests.
-`--force` fetches everything and ignores the wait time after an error.
 
 If the API can't be reached, the command fails with exit code 1.
+
+..  _updating-requests:
+
+Requests
+========
+
+The command sends up to three requests. Normally:
+
+..  list-table::
+    :header-rows: 1
+    :widths: 40 60
+
+    *   -   Request
+        -   Sent
+    *   -   Latest release of the installed major version
+        -   Once a day, see
+            :confval:`releaseRefreshInterval <release-refresh-interval>`
+    *   -   Support periods of all major versions
+        -   Once a week, see
+            :confval:`majorRefreshInterval <major-refresh-interval>`
+    *   -   Latest security release
+        -   Only if an update is available whose latest release is no security
+            release, and only once per latest release, see
+            :ref:`status-security-updates`
+
+After a TYPO3 update, the command requests the latest release at its next run,
+regardless of the interval. After an upgrade to a new major version, it also
+requests the support periods. With
+:confval:`fetchSupportedVersions <fetch-supported-versions>`, the latest
+releases of the other supported LTS versions are requested as well, one request
+each.
+
+After an error, no requests are sent until the
+:confval:`retryInterval <retry-interval>` has passed. `--force` requests the
+latest release and the support periods at once and ignores this wait time.
 
 ..  _updating-troubleshooting:
 
@@ -67,6 +97,8 @@ Possible causes:
 *   The server needs a proxy, which is not set in
     :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`.
 *   get.typo3.org is slow. Increase the :confval:`httpTimeout <http-timeout>`.
+    Don't forget to use `--force` if the last request was within
+    the :confval:`retryInterval <retry-interval>`.
 
 If only the request for the latest release fails, administrators see
 :ref:`"Latest version unknown" <display-hints>` instead of the status.

@@ -9,19 +9,11 @@ version: the update status and the remaining support period in days.
 The color of the icon shows whether something needs to be done:
 
 *   Green: everything is fine
-*   Blue: regular support has ended, paid ELTS is available
 *   Orange: needs attention soon, e.g. an update without security fixes, or the
     status is unknown
 *   Red: action required
-
-Development versions such as `15.0.0-dev` have no status. Dates are shown in
-the format of the backend user's language, e.g. "Apr 30, 2030" in English or
-"30.04.2030" in German. The texts can be changed in the :ref:`extension
-configuration <configuration-texts>`. The screenshots are from TYPO3 v14. In
-v13, the icons look slightly different.
-
-How each state is determined, e.g. for security updates, ELTS or sprint
-releases, is explained in :ref:`How the status is determined <status>`.
+*   Blue: neutral or undecidable, see
+    :ref:`Remaining support <remaining-support>`
 
 ..  _display-update:
 
@@ -56,6 +48,15 @@ Update status
                 :width: 333px
         -   No update was known at the last successful check, but that is
             :ref:`too long ago <status-up-to-date>`.
+
+Development versions such as `15.0.0-dev` have no status. Dates are shown in
+the format of the backend user's language, e.g. "Apr 30, 2030" in English or
+"30.04.2030" in German. The texts can be changed in the :ref:`extension
+configuration <configuration-texts>`. The screenshots are from TYPO3 v14. In
+v13, the icons look slightly different.
+
+How each state is determined, e.g. for security updates, ELTS or sprint
+releases, is explained in :ref:`How the status is determined <status>`.
 
 ..  _display-support:
 

@@ -116,6 +116,8 @@ interpreted. Texts with more than 200 characters are ignored.
 Fetching the data
 =================
 
+When which request is sent is described in :ref:`updating-requests`.
+
 ..  confval:: fetchSupportedVersions
     :name: fetch-supported-versions
     :type: boolean

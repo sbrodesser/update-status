@@ -63,18 +63,20 @@ missing. It only says whether this release itself is a security release:
     13.4.39  regular   installed
 
 Here the latest release is a regular one, but the installation also misses the
-security fixes of 13.4.40. So the extension compares the installed version with
-the latest *security* release, as the core does:
+security fixes of 13.4.40. So if an update is available, the extension checks
+whether any release since the installed one contains security fixes, as the
+core does:
 
-*   **No update available:** nothing more is needed.
-*   **The latest release is a security release:** red, nothing more is needed,
-    as the type is part of the latest release.
+*   **The latest release is a security release:** red. The type is part of the
+    latest release, so no further request is needed.
 *   **The latest release is a regular one:** the command
     :ref:`update-status:update <updating-command>` fetches the latest security
-    release once, see :confval:`latestSecurityReleaseEndpoint
-    <latest-security-release-endpoint>`. It is only fetched again when a new
-    release is published. Red if the installed version is older than the
-    latest security release, otherwise orange.
+    release, see :confval:`latestSecurityReleaseEndpoint
+    <latest-security-release-endpoint>`, once per latest release. Red if the
+    installed version is older than the latest security release, otherwise
+    orange.
+
+Without an update, no security release is needed.
 
 As long as the latest security release is unknown, e.g. because the request
 failed, the update is shown in red. In case of doubt, the warning is stronger.
@@ -100,9 +102,10 @@ installed release doesn't tell reliably either: a regular release can fix a
 severe vulnerability during the ELTS period, a new installation may not have
 installed an ELTS release yet, and a contract may have ended. Remaining days
 until the end of ELTS would promise support that may not exist, and "No more
-security updates" would be wrong for installations with a contract. So the
-extension only shows until when ELTS is available, and "Version up to date" is
-left out.
+security updates" would be wrong for installations with a contract. So instead
+of the remaining days, the extension shows until when ELTS is available.
+"Version up to date" is left out in this period, even if the latest release is
+installed, but an available update is still shown.
 
 ..  _status-sprint-releases:
 
