@@ -103,6 +103,10 @@ Possible causes:
 If only the request for the latest release fails, administrators see
 :ref:`"Latest version unknown" <display-hints>` instead of the status.
 
+An answer without a latest release for a major version whose latest release is
+already stored counts as an error, too, as a major version doesn't lose its
+releases. The stored release stays in use.
+
 If the last successful check is :ref:`too long ago <status-up-to-date>`, the
 backend shows "Update status unknown" instead of "Version up to date".
 

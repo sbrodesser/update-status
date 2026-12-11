@@ -156,11 +156,13 @@ readonly class UpdateService
                 continue;
             }
             if ($rawRelease === null) {
+                $this->assertNoStoredRelease($majorVersionKey);
                 continue;
             }
             $latestReleases[$majorVersionKey] = $this->createRelease($rawRelease, $majorVersionKey)->toArray();
         }
         $this->assertLatestReleaseEndpointExists($majorVersionKeys, $notFoundMajorVersionKeys);
+        array_walk($notFoundMajorVersionKeys, $this->assertNoStoredRelease(...));
 
         return $this->storage->setLatestReleases(
             $latestReleases,
@@ -216,6 +218,20 @@ readonly class UpdateService
         }
         $check = $this->storage->getSecurityReleaseCheck();
         return $check instanceof SecurityReleaseCheck && $check->isFor($majorVersionKey, $latestRelease->version) ? null : $latestRelease;
+    }
+
+    /**
+     * A major version does not lose its releases. Keeping the stored release without an error would hide that the
+     * data is no longer verified, removing it would hide the release state.
+     *
+     * @throws ApiException
+     */
+    private function assertNoStoredRelease(string $majorVersionKey): void
+    {
+        if ($this->storage->getLatestRelease($majorVersionKey) instanceof Release) {
+            $message = sprintf('Unexpected API response: No latest release of TYPO3 %s, although one is stored.', $majorVersionKey);
+            throw new ApiException($message, 1796980001);
+        }
     }
 
     /**

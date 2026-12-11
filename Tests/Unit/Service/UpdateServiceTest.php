@@ -151,6 +151,7 @@ final class UpdateServiceTest extends UnitTestCase
         $apiClient = $this->mockApiClient();
         $this->storeCurrentData('14.3.12', majorAge: 604800);
         $apiClient->expects($this->once())->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $apiClient->method('fetchLatestRelease')->willReturnCallback($this->releaseOf14('14.3.12'));
 
         self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.12')->update());
     }
@@ -161,6 +162,7 @@ final class UpdateServiceTest extends UnitTestCase
         $apiClient = $this->mockApiClient();
         $this->storeCurrentData('14.3.12');
         $apiClient->expects($this->once())->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $apiClient->method('fetchLatestRelease')->willReturnCallback($this->releaseOf14('14.3.12'));
 
         self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.12')->update(true));
     }
@@ -360,6 +362,43 @@ final class UpdateServiceTest extends UnitTestCase
         self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.12', fetchSupportedVersions: true)->update());
         self::assertSame('14.3.12', $this->storage->getLatestRelease('14')?->version);
         self::assertNull($this->storage->getLatestRelease('13'));
+    }
+
+    /**
+     * @return iterable<string, array{bool, \Closure(string): (array<mixed>|null)}>
+     */
+    public static function vanishedReleaseDataProvider(): iterable
+    {
+        $noRelease = static fn(string $majorVersion): ?array => null;
+        $notFound = static fn(string $majorVersion): never => throw new ReleaseNotFoundException('Not found', 1796299213);
+        yield 'empty list' => [false, $noRelease];
+        yield 'empty list, with supported versions' => [true, $noRelease];
+        yield 'HTTP 404, with supported versions' => [true, $notFound];
+    }
+
+    /**
+     * @param \Closure(string): (array<mixed>|null) $fetchLatestRelease
+     */
+    #[Test]
+    #[DataProvider('vanishedReleaseDataProvider')]
+    public function vanishedLatestReleaseKeepsStoredDataAndWaitsForRetryInterval(bool $fetchSupportedVersions, \Closure $fetchLatestRelease): void
+    {
+        $this->storeCurrentData('14.3.12', releaseAge: 86400, includesSupportedVersions: $fetchSupportedVersions);
+        $this->apiClient->method('fetchLatestRelease')->willReturnCallback(
+            fn(string $majorVersion): ?array => $majorVersion === '14' ? $fetchLatestRelease($majorVersion) : $this->releaseFixture($majorVersion . '.4.1'),
+        );
+        $subject = $this->createSubject('14.3.12', fetchSupportedVersions: $fetchSupportedVersions);
+
+        try {
+            $subject->update();
+            self::fail('ApiException expected');
+        } catch (ApiException $exception) {
+            self::assertSame(1796980001, $exception->getCode());
+        }
+
+        self::assertSame('14.3.12', $this->storage->getLatestRelease('14')?->version);
+        self::assertSame(strtotime(self::NOW) - 86400, $this->storage->getLatestReleasesFetchedAt());
+        self::assertSame(UpdateResult::WaitingForRetry, $subject->update());
     }
 
     #[Test]
