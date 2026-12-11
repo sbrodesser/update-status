@@ -65,6 +65,9 @@ Backend
 
     From this number of remaining days, the icon is orange instead of green.
 
+    The :ref:`status report <notification-report>` shows these days as info,
+    not as a warning, so they don't trigger an email.
+
 ..  _configuration-texts:
 
 Texts

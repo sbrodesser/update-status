@@ -117,8 +117,8 @@ final class UpdateStatusReportTest extends UnitTestCase
     public static function supportDataProvider(): iterable
     {
         yield 'long support' => [91, null, ContextualFeedbackSeverity::OK, 'report.support.remainingDays 91', 'status.remainingDays 91'];
-        yield 'support ends soon' => [90, null, ContextualFeedbackSeverity::WARNING, 'report.support.remainingDays 90', 'status.remainingDays 90'];
-        yield 'last day' => [0, null, ContextualFeedbackSeverity::WARNING, 'report.support.remainingDays 0', 'status.remainingDays 0'];
+        yield 'support ends soon' => [90, null, ContextualFeedbackSeverity::INFO, 'report.support.remainingDays 90', 'status.remainingDays 90'];
+        yield 'last day' => [0, null, ContextualFeedbackSeverity::INFO, 'report.support.remainingDays 0', 'status.remainingDays 0'];
         yield 'support ended' => [-1, null, ContextualFeedbackSeverity::ERROR, 'report.support.ended', 'status.noSecuritySupport 14'];
         yield 'first day of ELTS' => [-1, 900, ContextualFeedbackSeverity::INFO, 'report.support.elts 30.06.2032', 'status.eltsAvailable 30.06.2032'];
         yield 'last day of ELTS' => [-900, 0, ContextualFeedbackSeverity::INFO, 'report.support.elts 30.06.2032', 'status.eltsAvailable 30.06.2032'];
@@ -189,7 +189,7 @@ final class UpdateStatusReportTest extends UnitTestCase
 
         $statuses = $this->createSubject($this->createStatus('14.3.12', 30), settings: $settings)->getStatus();
 
-        self::assertSame(ContextualFeedbackSeverity::WARNING, $statuses['updateStatusSupport']->getSeverity());
+        self::assertSame(ContextualFeedbackSeverity::INFO, $statuses['updateStatusSupport']->getSeverity());
     }
 
     #[Test]

@@ -28,11 +28,11 @@ Status report
     *   -   Regular support for more than
             :confval:`warningThresholdDays <warning-threshold-days>`
         -   OK
-    *   -   Regular support has ended, ELTS is available
-        -   Info
     *   -   Regular support ends within
             :confval:`warningThresholdDays <warning-threshold-days>`
-        -   Warning
+        -   Info
+    *   -   Regular support has ended, ELTS is available
+        -   Info
     *   -   No data yet, or the last successful check is more than
             :ref:`a week ago <status-up-to-date>`
         -   Warning
@@ -65,6 +65,17 @@ in the entry "TYPO3".
     The task sends an email on every run as long as a problem exists. Run it
     e.g. once a week, not as often as the command
     :ref:`update-status:update <updating-command>`.
+
+    The extension therefore reports a warning only for a problem that an
+    administrator can fix, such as missing data or an invalid setting. The
+    approaching end of support and the ELTS period are info: only an upgrade
+    to the next major version removes them, and they would trigger an email on
+    every run for months. The end of support without ELTS is an error.
+
+    In the ELTS period, the core itself reports each new ELTS release as an
+    available update in the entry "TYPO3", even without an ELTS subscription.
+    So the task sends an email on every run then, whatever this extension
+    reports.
 
 Configure the sender in
 :php:`$GLOBALS['TYPO3_CONF_VARS']['MAIL']['defaultMailFromAddress']`.

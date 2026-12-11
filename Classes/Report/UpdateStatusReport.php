@@ -149,12 +149,13 @@ final readonly class UpdateStatusReport implements StatusProviderInterface
     }
 
     /**
-     * Active support implies known remaining days.
+     * Active support implies known remaining days. The approaching end is only an info: the scheduler task sends an
+     * email on every run as long as a warning exists, and only an upgrade to the next major version removes it.
      */
     private function remainingDaysSupportStatus(string $title, int $remainingDays): Status
     {
         $severity = $this->settings->isBelowWarningThreshold($remainingDays)
-            ? ContextualFeedbackSeverity::WARNING
+            ? ContextualFeedbackSeverity::INFO
             : ContextualFeedbackSeverity::OK;
         $value = $this->labelService->format('report.support.remainingDays', argument: $remainingDays);
         return new Status($title, $value, $this->message($value, $this->texts->remainingDaysText($remainingDays)), $severity);

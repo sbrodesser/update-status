@@ -103,9 +103,9 @@ final class SupportPeriodScenarioTest extends UnitTestCase
         ];
         $periods = [
             'more than the warning threshold' => ['2029-03-31', 91, $remainingDays(91, 'success', 'NOTICE', 'OK')],
-            'warning threshold' => ['2029-04-01', 90, $remainingDays(90, 'warning', 'WARNING', 'WARNING')],
-            'day before the end of regular support' => ['2029-06-29', 1, $remainingDays(1, 'warning', 'WARNING', 'WARNING')],
-            'last day of regular support' => ['2029-06-30', 0, $remainingDays(0, 'warning', 'WARNING', 'WARNING')],
+            'warning threshold' => ['2029-04-01', 90, $remainingDays(90, 'warning', 'WARNING', 'INFO')],
+            'day before the end of regular support' => ['2029-06-29', 1, $remainingDays(1, 'warning', 'WARNING', 'INFO')],
+            'last day of regular support' => ['2029-06-30', 0, $remainingDays(0, 'warning', 'WARNING', 'INFO')],
             'first day of ELTS' => ['2029-07-01', -1, $elts],
             'last day of ELTS' => ['2032-06-30', -1096, $elts],
             'after ELTS' => ['2032-07-01', -1097, $noSupport],
