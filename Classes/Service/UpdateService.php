@@ -37,7 +37,7 @@ readonly class UpdateService
     private const LOCK_ID = 'update_status_update';
     private const MAX_RELEASE_REQUESTS = 10;
     /**
-     * get.typo3.org lists about 25 major versions. All of them are parsed on each backend request.
+     * get.typo3.org lists about 25 major versions. The stored list is parsed on each backend request.
      */
     private const MAX_MAJOR_VERSIONS_IN_RESPONSE = 100;
     private const RETRY_INTERVAL_WITHOUT_DATA = 300;
