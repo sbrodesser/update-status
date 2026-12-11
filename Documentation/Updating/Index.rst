@@ -9,7 +9,7 @@ and is stored in the TYPO3 registry (database table :sql:`sys_registry`). By
 default, the latest release is fetched once a day and the support periods once a
 week. If an update without known security fixes is available, the latest
 security release is fetched once for each new release, see
-:ref:`display-security-updates`.
+:ref:`status-security-updates`.
 
 Only the command :ref:`update-status:update <updating-command>` fetches the
 data.
@@ -69,12 +69,10 @@ Possible causes:
 *   get.typo3.org is slow. Increase the :confval:`httpTimeout <http-timeout>`.
 
 If only the request for the latest release fails, administrators see
-:ref:`"Latest version unknown" <display-release-unknown>` instead of the status.
+:ref:`"Latest version unknown" <display-hints>` instead of the status.
 
-If the last successful check is more than a week old, the backend shows "Update
-status unknown" instead of "Version up to date". With a
-:confval:`releaseRefreshInterval <release-refresh-interval>` of more than half a
-week, this happens after two intervals.
+If the last successful check is :ref:`too long ago <status-up-to-date>`, the
+backend shows "Update status unknown" instead of "Version up to date".
 
 ..  _updating-privacy:
 

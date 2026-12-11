@@ -139,7 +139,7 @@ InstalledVersion
 :php:`?bool $isMissingSecurityFixes`
     Whether a newer release with security fixes is available, also if it lies
     between the installed and the latest release, see
-    :ref:`display-security-updates`. The type of the latest release alone
+    :ref:`status-security-updates`. The type of the latest release alone
     doesn't tell this. :php:`false` if the installed version is up to date,
     :php:`null` if unknown
 

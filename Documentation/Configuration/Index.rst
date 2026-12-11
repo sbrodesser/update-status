@@ -44,9 +44,9 @@ Backend
     :type: boolean
     :default: `1`
 
-    Shows the remaining days of updates until the end of the priority bugfixes
-    of the TYPO3 version, and the :ref:`end of ELTS <display-support>` after
-    that.
+    Shows the remaining days of updates until the end of the :ref:`priority
+    bugfixes <status-phases>` of the TYPO3 version, and the :ref:`end of ELTS
+    <status-elts>` after that.
 
     The warning after the end of support is always shown.
 
@@ -199,7 +199,7 @@ shows a warning that names the setting.
     Path of the latest security release, with the same rules as
     `latestReleaseEndpoint`. It is only requested if an update is available
     whose latest release is no security release, and then once per latest
-    release, see :ref:`display-security-updates`. If the path answers HTTP 404,
+    release, see :ref:`status-security-updates`. If the path answers HTTP 404,
     the update fails with an error.
 
 ..  confval:: httpTimeout

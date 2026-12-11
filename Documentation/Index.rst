@@ -52,6 +52,7 @@ Other extensions can use the data via a :ref:`PHP API <developer>`.
 
     Installation/Index
     Display/Index
+    Status/Index
     Configuration/Index
     Updating/Index
     Notification/Index
