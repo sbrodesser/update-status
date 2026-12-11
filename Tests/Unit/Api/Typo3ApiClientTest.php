@@ -38,13 +38,13 @@ final class Typo3ApiClientTest extends UnitTestCase
     }
 
     #[Test]
-    public function requestUsesTheConfiguredUrlAndReturnsTheDecodedData(): void
+    public function requestUsesTheApiOfGetTypo3OrgAndReturnsTheDecodedData(): void
     {
         $httpClient = $this->createMock(ClientInterface::class);
         $this->httpClient = $httpClient;
         $httpClient->expects($this->once())->method('request')->with(
             'GET',
-            'https://api.example.org/v1/major/13/release/latest',
+            'https://get.typo3.org/api/v1/major/13/release/latest',
             self::callback(static fn(array $options): bool => $options['headers'] === ['Accept' => 'application/json']
                 && $options['http_errors'] === false
                 && ($options['allow_redirects'] ?? null) === false
@@ -111,10 +111,30 @@ final class Typo3ApiClientTest extends UnitTestCase
         $httpClient = $this->createMock(ClientInterface::class);
         $this->httpClient = $httpClient;
         $httpClient->expects($this->once())->method('request')
-            ->with('GET', 'https://api.example.org/v1/major/13/release/latest')
+            ->with('GET', 'https://get.typo3.org/api/v1/major/13/release/latest')
             ->willReturn($this->createResponse(200, '{"version":"13.4.41","type":"regular"}'));
 
         self::assertSame(['version' => '13.4.41', 'type' => 'regular'], $this->createSubject()->fetchLatestRelease('13'));
+    }
+
+    /**
+     * Installations may still have the removed settings of an own API address in their configuration.
+     */
+    #[Test]
+    public function removedApiSettingsAreIgnored(): void
+    {
+        $httpClient = $this->createMock(ClientInterface::class);
+        $httpClient->expects($this->once())->method('request')
+            ->with('GET', 'https://get.typo3.org/api/v1/major/13/release/latest')
+            ->willReturn($this->createResponse(200, '{"version":"13.4.20"}'));
+        $settings = ExtensionSettings::fromArray([
+            'apiBaseUrl' => 'https://api.example.org/v1/',
+            'majorEndpoint' => 'majors/',
+            'latestReleaseEndpoint' => 'majors/{major}/latest',
+            'latestSecurityReleaseEndpoint' => 'majors/{major}/security',
+        ]);
+
+        self::assertSame(['version' => '13.4.20'], (new Typo3ApiClient($httpClient, $settings))->fetchLatestRelease('13'));
     }
 
     #[Test]
@@ -141,7 +161,7 @@ final class Typo3ApiClientTest extends UnitTestCase
         $httpClient = $this->createMock(ClientInterface::class);
         $this->httpClient = $httpClient;
         $httpClient->expects($this->once())->method('request')
-            ->with('GET', 'https://api.example.org/v1/major/13/release/latest/security')
+            ->with('GET', 'https://get.typo3.org/api/v1/major/13/release/latest/security')
             ->willReturn($this->createResponse(200, '{"version":"13.4.40","type":"security"}'));
 
         self::assertSame(['version' => '13.4.40', 'type' => 'security'], $this->createSubject()->fetchLatestSecurityRelease('13'));
@@ -177,7 +197,11 @@ final class Typo3ApiClientTest extends UnitTestCase
     #[Test]
     public function fetchMajorVersionsReturnsAllEntries(): void
     {
-        $this->httpClient->method('request')->willReturn($this->createResponse(200, '[{"version":14},{"version":13}]'));
+        $httpClient = $this->createMock(ClientInterface::class);
+        $this->httpClient = $httpClient;
+        $httpClient->expects($this->once())->method('request')
+            ->with('GET', 'https://get.typo3.org/api/v1/major/')
+            ->willReturn($this->createResponse(200, '[{"version":14},{"version":13}]'));
 
         self::assertSame([['version' => 14], ['version' => 13]], $this->createSubject()->fetchMajorVersions());
     }
@@ -227,7 +251,7 @@ final class Typo3ApiClientTest extends UnitTestCase
 
     private function createSubject(): Typo3ApiClient
     {
-        $settings = ExtensionSettings::fromArray(['apiBaseUrl' => 'https://api.example.org/v1', 'httpTimeout' => 5]);
+        $settings = ExtensionSettings::fromArray(['httpTimeout' => 5]);
         return new Typo3ApiClient($this->httpClient, $settings);
     }
 

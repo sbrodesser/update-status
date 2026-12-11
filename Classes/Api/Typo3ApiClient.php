@@ -24,6 +24,10 @@ use Sbrodesser\UpdateStatus\Exception\ReleaseNotFoundException;
  */
 readonly class Typo3ApiClient
 {
+    private const BASE_URL = 'https://get.typo3.org/api/v1/';
+    private const MAJOR_ENDPOINT = 'major/';
+    private const LATEST_RELEASE_ENDPOINT = 'major/{major}/release/latest';
+    private const LATEST_SECURITY_RELEASE_ENDPOINT = 'major/{major}/release/latest/security';
     private const MAX_RESPONSE_BYTES = 1048576;
 
     public function __construct(
@@ -37,7 +41,7 @@ readonly class Typo3ApiClient
      */
     public function fetchMajorVersions(): array
     {
-        $data = $this->get($this->settings->majorEndpoint) ?? throw new ApiException('Major versions not found.', 1764504101);
+        $data = $this->get(self::MAJOR_ENDPOINT) ?? throw new ApiException('Major versions not found.', 1764504101);
 
         $majorVersions = array_values(array_filter($data, is_array(...)));
         if ($majorVersions === [] || count($majorVersions) !== count($data)) {
@@ -52,7 +56,7 @@ readonly class Typo3ApiClient
      */
     public function fetchLatestRelease(string $majorVersion): ?array
     {
-        return $this->fetchRelease($this->settings->latestReleaseEndpoint, $majorVersion);
+        return $this->fetchRelease(self::LATEST_RELEASE_ENDPOINT, $majorVersion);
     }
 
     /**
@@ -61,7 +65,7 @@ readonly class Typo3ApiClient
      */
     public function fetchLatestSecurityRelease(string $majorVersion): ?array
     {
-        return $this->fetchRelease($this->settings->latestSecurityReleaseEndpoint, $majorVersion);
+        return $this->fetchRelease(self::LATEST_SECURITY_RELEASE_ENDPOINT, $majorVersion);
     }
 
     /**
@@ -72,7 +76,7 @@ readonly class Typo3ApiClient
     {
         $endpoint = str_replace('{major}', rawurlencode($majorVersion), $endpointTemplate);
         $data = $this->get($endpoint) ?? throw new ReleaseNotFoundException(
-            sprintf('Request to "%s" returned HTTP 404.', $this->settings->apiBaseUrl . $endpoint),
+            sprintf('Request to "%s" returned HTTP 404.', self::BASE_URL . $endpoint),
             1796299213,
         );
         // some endpoints, e.g. major/{major}/release/latest/security, answer with an empty list instead of HTTP 404
@@ -84,7 +88,7 @@ readonly class Typo3ApiClient
      */
     private function get(string $endpoint): ?array
     {
-        $url = $this->settings->apiBaseUrl . $endpoint;
+        $url = self::BASE_URL . $endpoint;
         try {
             $response = $this->httpClient->request('GET', $url, [
                 'timeout' => $this->settings->httpTimeout,

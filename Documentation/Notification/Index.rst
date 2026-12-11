@@ -36,9 +36,6 @@ Status report
     *   -   No data yet, or the last successful check is more than
             :ref:`a week ago <status-up-to-date>`
         -   Warning
-    *   -   An :ref:`API setting <configuration-api>` is invalid and replaced
-            by its default
-        -   Warning
     *   -   ELTS has ended, or regular support without ELTS, or a
             :ref:`superseded sprint release <status-sprint-releases>` is
             installed
@@ -67,10 +64,10 @@ in the entry "TYPO3".
     :ref:`update-status:update <updating-command>`.
 
     The extension therefore reports a warning only for a problem that an
-    administrator can fix, such as missing data or an invalid setting. The
-    approaching end of support and the ELTS period are info: only an upgrade
-    to the next major version removes them, and they would trigger an email on
-    every run for months. The end of support without ELTS is an error.
+    administrator can fix, such as missing or outdated data. The approaching
+    end of support and the ELTS period are info: only an upgrade to the next
+    major version removes them, and they would trigger an email on every run
+    for months. The end of support without ELTS is an error.
 
     In the ELTS period, the core itself reports each new ELTS release as an
     available update in the entry "TYPO3", even without an ELTS subscription.

@@ -71,10 +71,8 @@ core does:
     latest release, so no further request is needed.
 *   **The latest release is a regular one:** the command
     :ref:`update-status:update <updating-command>` fetches the latest security
-    release, see :confval:`latestSecurityReleaseEndpoint
-    <latest-security-release-endpoint>`, once per latest release. Red if the
-    installed version is older than the latest security release, otherwise
-    orange.
+    release, once per latest release. Red if the installed version is older
+    than the latest security release, otherwise orange.
 
 Without an update, no security release is needed.
 

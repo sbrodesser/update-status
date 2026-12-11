@@ -28,13 +28,8 @@ final readonly class ExtensionSettings
     private const MIN_RETRY_INTERVAL = 300;
     private const MAX_RETRY_INTERVAL = 86400;
     private const MAX_TEXT_LENGTH = 200;
-    private const ENDPOINT_PATTERN = '#^(?:[A-Za-z0-9._~/-]|\{major\})+$#D';
 
     public function __construct(
-        public string $apiBaseUrl = 'https://get.typo3.org/api/v1/',
-        public string $majorEndpoint = 'major/',
-        public string $latestReleaseEndpoint = 'major/{major}/release/latest',
-        public string $latestSecurityReleaseEndpoint = 'major/{major}/release/latest/security',
         public int $httpTimeout = 20,
         public int $releaseRefreshInterval = 86400,
         public int $majorRefreshInterval = 7 * 86400,
@@ -49,12 +44,6 @@ final readonly class ExtensionSettings
         public string $remainingDaysText = '',
         public string $warningText = '',
         public string $eltsText = '',
-        /**
-         * Settings with an invalid value, which were replaced by their default
-         *
-         * @var list<string>
-         */
-        public array $invalidSettings = [],
     ) {}
 
     public static function fromExtensionConfiguration(ExtensionConfiguration $extensionConfiguration): self
@@ -75,34 +64,7 @@ final readonly class ExtensionSettings
         $defaults = new self();
         $backendDisplay = BackendDisplay::tryFrom(self::string($configuration, 'backendDisplay', $defaults->backendDisplay->value))
             ?? $defaults->backendDisplay;
-
-        $invalidSettings = [];
-        $apiBaseUrl = self::string($configuration, 'apiBaseUrl', $defaults->apiBaseUrl);
-        if (!self::isSecureUrl($apiBaseUrl)) {
-            $apiBaseUrl = $defaults->apiBaseUrl;
-            $invalidSettings[] = 'apiBaseUrl';
-        }
-        $majorEndpoint = self::endpoint($configuration, 'majorEndpoint', $defaults->majorEndpoint);
-        if ($majorEndpoint === null) {
-            $majorEndpoint = $defaults->majorEndpoint;
-            $invalidSettings[] = 'majorEndpoint';
-        }
-        $latestReleaseEndpoint = self::endpoint($configuration, 'latestReleaseEndpoint', $defaults->latestReleaseEndpoint, '{major}');
-        if ($latestReleaseEndpoint === null) {
-            $latestReleaseEndpoint = $defaults->latestReleaseEndpoint;
-            $invalidSettings[] = 'latestReleaseEndpoint';
-        }
-        $latestSecurityReleaseEndpoint = self::endpoint($configuration, 'latestSecurityReleaseEndpoint', $defaults->latestSecurityReleaseEndpoint, '{major}');
-        if ($latestSecurityReleaseEndpoint === null) {
-            $latestSecurityReleaseEndpoint = $defaults->latestSecurityReleaseEndpoint;
-            $invalidSettings[] = 'latestSecurityReleaseEndpoint';
-        }
-
         return new self(
-            apiBaseUrl: rtrim($apiBaseUrl, '/') . '/',
-            majorEndpoint: $majorEndpoint,
-            latestReleaseEndpoint: $latestReleaseEndpoint,
-            latestSecurityReleaseEndpoint: $latestSecurityReleaseEndpoint,
             httpTimeout: self::positiveInt($configuration, 'httpTimeout', $defaults->httpTimeout, max: self::MAX_HTTP_TIMEOUT),
             releaseRefreshInterval: self::interval($configuration, 'releaseRefreshInterval', $defaults->releaseRefreshInterval, self::MIN_RELEASE_REFRESH_INTERVAL, self::MAX_RELEASE_REFRESH_INTERVAL),
             majorRefreshInterval: self::interval($configuration, 'majorRefreshInterval', $defaults->majorRefreshInterval, self::MIN_MAJOR_REFRESH_INTERVAL, self::MAX_MAJOR_REFRESH_INTERVAL),
@@ -117,7 +79,6 @@ final readonly class ExtensionSettings
             remainingDaysText: self::text($configuration, 'remainingDaysText'),
             warningText: self::text($configuration, 'warningText'),
             eltsText: self::text($configuration, 'eltsText'),
-            invalidSettings: $invalidSettings,
         );
     }
 
@@ -134,39 +95,6 @@ final readonly class ExtensionSettings
     public function isBelowWarningThreshold(int $remainingDays): bool
     {
         return $remainingDays <= $this->warningThresholdDays;
-    }
-
-    /**
-     * HTTPS without credentials, as the URL is part of log and console messages. Without query and fragment, as the
-     * endpoints are appended, and only printable ASCII: whitespace, control and bidirectional characters could forge
-     * log entries. Internationalized domain names need their Punycode form.
-     */
-    private static function isSecureUrl(string $url): bool
-    {
-        if (preg_match('/[^\x21-\x7E]|[?#]/', $url) === 1) {
-            return false;
-        }
-        $parts = parse_url($url);
-        return is_array($parts)
-            && strtolower($parts['scheme'] ?? '') === 'https'
-            && ($parts['host'] ?? '') !== ''
-            && !isset($parts['user'])
-            && !isset($parts['pass']);
-    }
-
-    /**
-     * A path relative to the base URL, without parent directories.
-     *
-     * @param array<mixed> $configuration
-     * @return string|null Null if the configured path is invalid
-     */
-    private static function endpoint(array $configuration, string $key, string $default, string $requiredPlaceholder = ''): ?string
-    {
-        $endpoint = ltrim(self::string($configuration, $key, $default), '/');
-        $isValid = preg_match(self::ENDPOINT_PATTERN, $endpoint) === 1
-            && preg_match('#(^|/)\.\.(/|$)#', $endpoint) !== 1
-            && str_contains($endpoint, $requiredPlaceholder);
-        return $isValid ? $endpoint : null;
     }
 
     /**

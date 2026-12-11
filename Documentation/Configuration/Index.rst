@@ -119,7 +119,9 @@ interpreted. Texts with more than 200 characters are ignored.
 Fetching the data
 =================
 
-When which request is sent is described in :ref:`updating-requests`.
+The data comes from the API of get.typo3.org. When which request is sent is
+described in :ref:`updating-requests`. If the server needs a proxy for outgoing
+requests, set it in :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`.
 
 ..  confval:: fetchSupportedVersions
     :name: fetch-supported-versions
@@ -156,56 +158,6 @@ When which request is sent is described in :ref:`updating-requests`.
     Seconds to wait after a failed request. Default: one hour, minimum: 5
     minutes (300), maximum: one day (86400). As long as no data is stored, e.g.
     after the installation, the wait time is 5 minutes.
-
-..  _configuration-api:
-
-API of get.typo3.org
-====================
-
-These settings only need to be changed if the data comes from another address,
-e.g. a mirror in the internal network.
-
-An invalid address or path is replaced by its default. The update writes a
-warning to the TYPO3 log, and the :ref:`status report <notification-report>`
-shows a warning that names the setting.
-
-..  confval:: apiBaseUrl
-    :name: api-base-url
-    :type: string
-    :default: `https://get.typo3.org/api/v1/`
-
-    Only HTTPS addresses. Write internationalized domain names in their
-    Punycode form (`xn--…`).
-
-..  confval:: majorEndpoint
-    :name: major-endpoint
-    :type: string
-    :default: `major/`
-
-    Path of the major versions, relative to the base URL.
-
-..  confval:: latestReleaseEndpoint
-    :name: latest-release-endpoint
-    :type: string
-    :default: `major/{major}/release/latest`
-
-    Path of the latest release, with the same rules as `majorEndpoint`.
-    `{major}` is replaced by the major version and must be part of the path.
-    If the path answers HTTP 404 for all requested major versions, the update
-    fails with an error, as the path is wrong. Only a major version that
-    get.typo3.org does not list yet, e.g. an installed development version,
-    may have no release.
-
-..  confval:: latestSecurityReleaseEndpoint
-    :name: latest-security-release-endpoint
-    :type: string
-    :default: `major/{major}/release/latest/security`
-
-    Path of the latest security release, with the same rules as
-    `latestReleaseEndpoint`. It is only requested if an update is available
-    whose latest release is no security release, and then once per latest
-    release, see :ref:`status-security-updates`. If the path answers HTTP 404,
-    the update fails with an error.
 
 ..  confval:: httpTimeout
     :name: http-timeout

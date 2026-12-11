@@ -77,7 +77,6 @@ readonly class UpdateService
             return UpdateResult::Locked;
         }
 
-        $this->logInvalidSettings();
         $startedAt = microtime(true);
         $majorVersionsChanged = false;
         $releasesChanged = false;
@@ -190,11 +189,7 @@ readonly class UpdateService
         try {
             $rawRelease = $this->apiClient->fetchLatestSecurityRelease($majorVersionKey);
         } catch (ReleaseNotFoundException $exception) {
-            $message = sprintf(
-                'The latest security release endpoint "%s" returned HTTP 404 for TYPO3 %s. Check the setting "latestSecurityReleaseEndpoint".',
-                $this->settings->latestSecurityReleaseEndpoint,
-                $majorVersionKey,
-            );
+            $message = sprintf('Unexpected API response: The latest security release of TYPO3 %s returned HTTP 404.', $majorVersionKey);
             throw new ApiException($message, 1796939686, $exception);
         }
         $securityVersion = $rawRelease !== null ? $this->createRelease($rawRelease, $majorVersionKey)->version : null;
@@ -236,7 +231,7 @@ readonly class UpdateService
 
     /**
      * A major version that is not listed yet, e.g. an installed development version, has no release. If the endpoint
-     * answers HTTP 404 for all requested major versions, including listed ones, the endpoint itself is wrong.
+     * answers HTTP 404 for all requested major versions, including listed ones, the API has changed.
      *
      * @param list<string> $majorVersionKeys
      * @param list<string> $notFoundMajorVersionKeys
@@ -255,22 +250,10 @@ readonly class UpdateService
             return;
         }
         $message = sprintf(
-            'The latest release endpoint "%s" returned HTTP 404 for TYPO3 %s. Check the setting "latestReleaseEndpoint".',
-            $this->settings->latestReleaseEndpoint,
+            'Unexpected API response: The latest release of TYPO3 %s returned HTTP 404, although the major version is listed.',
             implode(', ', $listedMajorVersionKeys),
         );
         throw new ApiException($message, 1796299212);
-    }
-
-    private function logInvalidSettings(): void
-    {
-        if ($this->settings->invalidSettings === []) {
-            return;
-        }
-        $this->logger->warning(
-            'Invalid settings of update_status, the default is used instead: {settings}',
-            ['settings' => implode(', ', $this->settings->invalidSettings)],
-        );
     }
 
     /**

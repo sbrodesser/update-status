@@ -52,8 +52,6 @@ final class ExtensionSettingsTest extends UnitTestCase
     public function valuesFromExtensionConfigurationAreCast(): void
     {
         $settings = ExtensionSettings::fromArray([
-            'apiBaseUrl' => 'https://example.org/api',
-            'latestReleaseEndpoint' => '/major/{major}/release/latest/security',
             'httpTimeout' => '10',
             'fetchSupportedVersions' => '1',
             'backendDisplay' => 'dropdown',
@@ -62,8 +60,6 @@ final class ExtensionSettingsTest extends UnitTestCase
             'eltsText' => ' ELTS bis %s ',
         ]);
 
-        self::assertSame('https://example.org/api/', $settings->apiBaseUrl);
-        self::assertSame('major/{major}/release/latest/security', $settings->latestReleaseEndpoint);
         self::assertSame(10, $settings->httpTimeout);
         self::assertTrue($settings->fetchSupportedVersions);
         self::assertSame(BackendDisplay::Dropdown, $settings->backendDisplay);
@@ -108,91 +104,6 @@ final class ExtensionSettingsTest extends UnitTestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
-     */
-    public static function insecureBaseUrlDataProvider(): iterable
-    {
-        yield 'unencrypted' => ['http://api.example.org/'];
-        yield 'user and password' => ['https://user:secret@api.example.org/'];
-        yield 'user only' => ['https://token@api.example.org/'];
-        yield 'other scheme' => ['file:///etc/passwd'];
-        yield 'without scheme' => ['api.example.org'];
-        yield 'invalid' => ['https://'];
-        yield 'line break' => ["https://api.example.org/v1\nforged log entry"];
-        yield 'space' => ['https://api.example.org/v 1/'];
-        yield 'query' => ['https://api.example.org/v1/?token=secret'];
-        yield 'fragment' => ['https://api.example.org/v1/#x'];
-        yield 'Unicode line separator' => ["https://api.example.org/v1\u{2028}forged log entry"];
-        yield 'next line' => ["https://api.example.org/v1\u{85}forged log entry"];
-        yield 'non-breaking space' => ["https://api.example.org/v\u{A0}1/"];
-        yield 'bidirectional override' => ["https://api.example.org/\u{202E}1v/"];
-        yield 'Unicode host' => ['https://äpi.example.org/v1/'];
-    }
-
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function invalidEndpointDataProvider(): iterable
-    {
-        yield 'line break' => ['majorEndpoint', "major/\nforged log entry"];
-        yield 'space' => ['majorEndpoint', 'major versions/'];
-        yield 'absolute URL' => ['majorEndpoint', 'https://evil.example.org/major/'];
-        yield 'parent directory' => ['majorEndpoint', '../../admin/'];
-        yield 'parent directory inside' => ['latestReleaseEndpoint', 'major/{major}/../../../x'];
-        yield 'query' => ['majorEndpoint', 'major/?debug=1'];
-        yield 'HTML' => ['majorEndpoint', '<b>major</b>'];
-        yield 'without placeholder' => ['latestReleaseEndpoint', 'major/14/release/latest'];
-        yield 'unknown placeholder' => ['majorEndpoint', 'major/{version}/'];
-        yield 'unknown placeholder besides {major}' => ['latestReleaseEndpoint', 'major/{major}/release/{type}'];
-        yield 'single brace' => ['latestReleaseEndpoint', 'major/{major}/release/latest}'];
-        yield 'nested braces' => ['latestReleaseEndpoint', 'major/{{major}}/release/latest'];
-        yield 'security release without placeholder' => ['latestSecurityReleaseEndpoint', 'major/14/release/latest/security'];
-        yield 'security release with parent directory' => ['latestSecurityReleaseEndpoint', 'major/{major}/../../x'];
-    }
-
-    #[Test]
-    #[DataProvider('invalidEndpointDataProvider')]
-    public function invalidEndpointFallsBackToDefault(string $key, string $endpoint): void
-    {
-        $defaults = new ExtensionSettings();
-        $settings = ExtensionSettings::fromArray([$key => $endpoint]);
-
-        self::assertSame(
-            [$defaults->majorEndpoint, $defaults->latestReleaseEndpoint, $defaults->latestSecurityReleaseEndpoint],
-            [$settings->majorEndpoint, $settings->latestReleaseEndpoint, $settings->latestSecurityReleaseEndpoint]
-        );
-        self::assertSame([$key], $settings->invalidSettings);
-    }
-
-    #[Test]
-    public function latestSecurityReleaseEndpointIsRead(): void
-    {
-        self::assertSame('major/{major}/release/latest/security', (new ExtensionSettings())->latestSecurityReleaseEndpoint);
-        self::assertSame(
-            'mirror/{major}/security',
-            ExtensionSettings::fromArray(['latestSecurityReleaseEndpoint' => '/mirror/{major}/security'])->latestSecurityReleaseEndpoint
-        );
-    }
-
-    #[Test]
-    public function invalidApiBaseUrlIsListedAsInvalidSetting(): void
-    {
-        self::assertSame(['apiBaseUrl'], ExtensionSettings::fromArray(['apiBaseUrl' => 'http://api.example.org/v1/'])->invalidSettings);
-    }
-
-    #[Test]
-    public function validAndEmptySettingsAreNotListedAsInvalid(): void
-    {
-        $settings = ExtensionSettings::fromArray([
-            'apiBaseUrl' => '',
-            'majorEndpoint' => 'major/',
-            'latestReleaseEndpoint' => 'major/{major}/release/latest/security',
-        ]);
-
-        self::assertSame([], $settings->invalidSettings);
-    }
-
-    /**
      * @return iterable<string, array{string, string}>
      */
     public static function textDataProvider(): iterable
@@ -223,13 +134,6 @@ final class ExtensionSettingsTest extends UnitTestCase
             array_fill(0, 5, $expected),
             [$settings->upToDateText, $settings->outdatedText, $settings->remainingDaysText, $settings->warningText, $settings->eltsText]
         );
-    }
-
-    #[Test]
-    #[DataProvider('insecureBaseUrlDataProvider')]
-    public function insecureBaseUrlFallsBackToDefault(string $apiBaseUrl): void
-    {
-        self::assertSame('https://get.typo3.org/api/v1/', ExtensionSettings::fromArray(['apiBaseUrl' => $apiBaseUrl])->apiBaseUrl);
     }
 
     /**

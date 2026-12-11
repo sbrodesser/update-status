@@ -15,7 +15,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
-use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Sbrodesser\UpdateStatus\Api\Typo3ApiClient;
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
@@ -322,19 +321,17 @@ final class UpdateServiceTest extends UnitTestCase
 
     #[Test]
     #[DataProvider('fetchSupportedVersionsSwitchDataProvider')]
-    public function wrongLatestReleaseEndpointIsAnErrorIfAllListedMajorVersionsAreNotFound(bool $fetchSupportedVersions): void
+    public function missingLatestReleasesOfAllListedMajorVersionsAreAnError(bool $fetchSupportedVersions): void
     {
         $this->storeCurrentData('14.3.12', releaseAge: 86400);
         $this->apiClient->method('fetchLatestRelease')->willThrowException(new ReleaseNotFoundException('Not found', 1796299213));
-        $settings = new ExtensionSettings(latestReleaseEndpoint: 'major/{major}/release/latest2', fetchSupportedVersions: $fetchSupportedVersions);
 
         try {
-            $this->createSubject('14.3.12', settings: $settings)->update();
+            $this->createSubject('14.3.12', fetchSupportedVersions: $fetchSupportedVersions)->update();
             self::fail('ApiException expected');
         } catch (ApiException $exception) {
             self::assertSame(1796299212, $exception->getCode());
-            self::assertStringContainsString('"major/{major}/release/latest2"', $exception->getMessage());
-            self::assertStringContainsString('latestReleaseEndpoint', $exception->getMessage());
+            self::assertStringNotContainsString('setting', $exception->getMessage());
         }
         self::assertSame('14.3.12', $this->storage->getLatestRelease('14')?->version);
     }
@@ -399,32 +396,6 @@ final class UpdateServiceTest extends UnitTestCase
         self::assertSame('14.3.12', $this->storage->getLatestRelease('14')?->version);
         self::assertSame(strtotime(self::NOW) - 86400, $this->storage->getLatestReleasesFetchedAt());
         self::assertSame(UpdateResult::WaitingForRetry, $subject->update());
-    }
-
-    #[Test]
-    public function invalidSettingsAreLoggedWhenFetching(): void
-    {
-        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
-        $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.12'));
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())->method('warning')->with(
-            self::stringContains('default'),
-            ['settings' => 'majorEndpoint, latestReleaseEndpoint'],
-        );
-        $settings = ExtensionSettings::fromArray(['majorEndpoint' => '../admin/', 'latestReleaseEndpoint' => 'major/{major2}/release/latest2']);
-
-        self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.12', settings: $settings, logger: $logger)->update());
-    }
-
-    #[Test]
-    public function validSettingsAreNotLogged(): void
-    {
-        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
-        $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.12'));
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->never())->method('warning');
-
-        $this->createSubject('14.3.12', logger: $logger)->update();
     }
 
     #[Test]
@@ -736,14 +707,14 @@ final class UpdateServiceTest extends UnitTestCase
     }
 
     #[Test]
-    public function wrongSecurityReleaseEndpointIsAnError(): void
+    public function missingSecurityReleaseEndpointIsAnError(): void
     {
         $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
         $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.13', 'regular'));
         $this->apiClient->method('fetchLatestSecurityRelease')->willThrowException(new ReleaseNotFoundException('Not found', 1796299213));
 
         $this->expectException(ApiException::class);
-        $this->expectExceptionMessage('Check the setting "latestSecurityReleaseEndpoint"');
+        $this->expectExceptionCode(1796939686);
         $this->createSubject('14.3.11')->update();
     }
 
@@ -820,8 +791,6 @@ final class UpdateServiceTest extends UnitTestCase
         ?LockFactory $lockFactory = null,
         float $maxDuration = 10.0,
         bool $fetchSupportedVersions = false,
-        ?ExtensionSettings $settings = null,
-        LoggerInterface $logger = new NullLogger(),
     ): UpdateService {
         $typo3Version = self::createStub(Typo3Version::class);
         $typo3Version->method('getVersion')->willReturn($installedVersion);
@@ -839,11 +808,11 @@ final class UpdateServiceTest extends UnitTestCase
             $this->apiClient,
             $this->storage,
             new StatusCalculator(),
-            $settings ?? new ExtensionSettings(fetchSupportedVersions: $fetchSupportedVersions),
+            new ExtensionSettings(fetchSupportedVersions: $fetchSupportedVersions),
             $typo3Version,
             $context,
             $lockFactory,
-            $logger,
+            new NullLogger(),
             $this->cacheManager,
             $maxDuration,
         );
