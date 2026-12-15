@@ -53,7 +53,7 @@ final readonly class BackendHeaderListener
         if ($status instanceof InstalledVersionStatus && $status->releaseState() !== ReleaseState::Unknown) {
             $badges = $this->badgeBuilder->build($status);
         } elseif ($status instanceof InstalledVersionStatus) {
-            $badges = $isAdmin ? $this->badgeBuilder->buildForUnknownRelease() : [];
+            $badges = $isAdmin ? $this->badgeBuilder->buildForUnknownRelease($status) : [];
         } elseif ($isAdmin && $this->statusProvider->isAwaitingFirstUpdate()) {
             $badges = $this->badgeBuilder->buildForMissingData();
         } else {

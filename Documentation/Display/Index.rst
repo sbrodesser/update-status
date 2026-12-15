@@ -120,7 +120,8 @@ hint instead. Other backend users see nothing, even with
                 :width: 513px
         -   The support data is stored, but the latest release of the installed
             major version is not, e.g. because the request :ref:`timed out
-            <updating-errors>`. :ref:`Details <status-release-unknown>`
+            <updating-errors>`. If the support has ended, the red warning about
+            it is shown as well. :ref:`Details <status-release-unknown>`
 
 The full texts are "No update data yet: schedule the command
 update-status:update" and "Latest version unknown: check the command
@@ -135,10 +136,12 @@ With :confval:`backendDisplay <backend-display>` set to `dropdown` or `both`,
 the system information dropdown shows:
 
 *   **Latest version:** the latest release, with "Version up to date" if it is
-    installed and supported. If the status is unknown, the entry is marked as a
-    warning.
+    installed and supported. An available update is marked in red or orange, as
+    in the header. If the status is unknown, the entry is marked as a warning.
+    Without regular support, the latest release has no mark.
 *   **Support:** the remaining days, marked as a warning from 90 days, and the
-    end of ELTS after the end of regular support.
+    end of ELTS after the end of regular support. Not shown if the latest
+    release is unknown.
 *   An error message after the end of ELTS, or of regular support without ELTS,
     and for superseded sprint releases.
 *   A warning as long as no data has been fetched, or if the latest release is

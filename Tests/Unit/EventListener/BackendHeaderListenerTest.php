@@ -102,28 +102,31 @@ final class BackendHeaderListenerTest extends UnitTestCase
     }
 
     /**
-     * @return iterable<string, array{bool, BackendDisplay, list<array{text: string, state: string}>}>
+     * @return iterable<string, array{bool, BackendDisplay, int, list<array{text: string, state: string}>}>
      */
     public static function unknownLatestReleaseDataProvider(): iterable
     {
         $badges = [['text' => 'status.releaseUnknown', 'state' => 'warning']];
-        yield 'admin' => [true, BackendDisplay::Header, $badges];
-        yield 'admin, header and dropdown' => [true, BackendDisplay::Both, $badges];
-        yield 'admin, dropdown only' => [true, BackendDisplay::Dropdown, []];
-        yield 'editor, header for all users' => [false, BackendDisplay::Header, []];
+        yield 'admin' => [true, BackendDisplay::Header, 900, $badges];
+        yield 'admin, header and dropdown' => [true, BackendDisplay::Both, 900, $badges];
+        yield 'admin, dropdown only' => [true, BackendDisplay::Dropdown, 900, []];
+        yield 'editor, header for all users' => [false, BackendDisplay::Header, 900, []];
+        $badges[] = ['text' => 'status.noSecuritySupport', 'state' => 'danger'];
+        yield 'admin, support ended' => [true, BackendDisplay::Header, -1, $badges];
+        yield 'editor, support ended' => [false, BackendDisplay::Header, -1, []];
     }
 
     /**
      * The support period alone would be misleading, so only administrators get a warning that the latest release is
-     * unknown, e.g. because fetching it times out.
+     * unknown, e.g. because fetching it times out. The warning after the end of support is true in any case.
      *
      * @param list<array{text: string, state: string}> $expectedBadges
      */
     #[Test]
     #[DataProvider('unknownLatestReleaseDataProvider')]
-    public function adminsAreWarnedWithoutKnownLatestRelease(bool $isAdmin, BackendDisplay $backendDisplay, array $expectedBadges): void
+    public function adminsAreWarnedWithoutKnownLatestRelease(bool $isAdmin, BackendDisplay $backendDisplay, int $remainingDays, array $expectedBadges): void
     {
-        $this->status = new InstalledVersionStatus('14.3.12', '14', null, null, 900);
+        $this->status = new InstalledVersionStatus('14.3.12', '14', null, null, $remainingDays);
         $settings = new ExtensionSettings(backendDisplay: $backendDisplay, headerForAllUsers: true);
 
         $this->createSubject($settings, $isAdmin)->__invoke($this->createEvent());

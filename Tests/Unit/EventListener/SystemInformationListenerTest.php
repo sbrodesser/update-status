@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Sbrodesser\UpdateStatus\Tests\Unit\EventListener;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Sbrodesser\UpdateStatus\Configuration\BackendDisplay;
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
@@ -120,23 +121,41 @@ final class SystemInformationListenerTest extends UnitTestCase
         ], $entries);
     }
 
-    #[Test]
-    public function unknownLatestReleaseAddsWarningMessageNextToSecuritySupport(): void
+    /**
+     * @return iterable<string, array{int, int|null, list<array{string, InformationStatus}>}>
+     */
+    public static function unknownLatestReleaseDataProvider(): iterable
     {
-        $status = new InstalledVersionStatus('14.3.12', '14', null, new \DateTimeImmutable('2029-06-30'), 900);
-        $entries = [];
+        $hint = ['status.releaseUnknown', InformationStatus::WARNING];
+        yield 'regular support' => [900, null, [$hint]];
+        yield 'ELTS period' => [-1, 900, [$hint]];
+        yield 'no support' => [-1, null, [$hint, ['status.noSecuritySupport 14', InformationStatus::ERROR]]];
+    }
+
+    /**
+     * The support period alone would be misleading, but the warning after its end is true in any case.
+     *
+     * @param list<array{string, InformationStatus}> $expectedMessages
+     */
+    #[Test]
+    #[DataProvider('unknownLatestReleaseDataProvider')]
+    public function unknownLatestReleaseAddsWarningMessageInsteadOfTheSupportPeriod(int $remainingDays, ?int $eltsRemainingDays, array $expectedMessages): void
+    {
+        $eltsEnd = $eltsRemainingDays !== null ? new \DateTimeImmutable('2032-06-30') : null;
+        $status = new InstalledVersionStatus('14.3.12', '14', null, null, $remainingDays, $eltsEnd, $eltsRemainingDays);
+        $messages = [];
         $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
-        $toolbarItem->method('addSystemInformation')->willReturnCallback(
-            static function (string $title, string $value, string $icon, InformationStatus $status) use (&$entries): void {
-                $entries[$title] = [$value, $status];
+        $toolbarItem->expects($this->never())->method('addSystemInformation');
+        $toolbarItem->method('addSystemMessage')->willReturnCallback(
+            static function (string $text, InformationStatus $status) use (&$messages): void {
+                $messages[] = [$text, $status];
             }
         );
-        $toolbarItem->expects($this->once())->method('addSystemMessage')->with('status.releaseUnknown', InformationStatus::WARNING);
 
         $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $status)
             ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
 
-        self::assertSame(['dropdown.securitySupport' => ['status.remainingDays 900', InformationStatus::NOTICE]], $entries);
+        self::assertSame($expectedMessages, $messages);
     }
 
     #[Test]
@@ -146,7 +165,7 @@ final class SystemInformationListenerTest extends UnitTestCase
 
         $entries = $this->collectEntries($settings, $this->createStatus('14.3.12', -1, eltsRemainingDays: 900));
 
-        self::assertSame(['dropdown.latestRelease' => ['14.3.12', InformationStatus::OK]], $entries);
+        self::assertSame(['dropdown.latestRelease' => ['14.3.12', InformationStatus::NOTICE]], $entries);
     }
 
     /**

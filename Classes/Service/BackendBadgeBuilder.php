@@ -57,11 +57,17 @@ readonly class BackendBadgeBuilder
     }
 
     /**
+     * The remaining support is left out, but the warning after its end is true whatever the latest release is.
+     *
      * @return list<array{text: string, state: string}>
      */
-    public function buildForUnknownRelease(): array
+    public function buildForUnknownRelease(InstalledVersionStatus $status): array
     {
-        return [['text' => $this->texts->releaseUnknownText(), 'state' => self::STATE_WARNING]];
+        $badges = [['text' => $this->texts->releaseUnknownText(), 'state' => self::STATE_WARNING]];
+        if ($status->supportState() === SupportState::Ended) {
+            $badges[] = $this->endedSupportBadge($status);
+        }
+        return $badges;
     }
 
     /**
@@ -87,10 +93,18 @@ readonly class BackendBadgeBuilder
             SupportState::Elts => $this->settings->showRemainingDays
                 ? ['text' => $this->texts->eltsText($status), 'state' => self::STATE_INFO]
                 : null,
-            SupportState::Ended => ['text' => $this->texts->noSecuritySupportText($status), 'state' => self::STATE_DANGER],
+            SupportState::Ended => $this->endedSupportBadge($status),
             SupportState::Active => $this->remainingDaysBadge($status),
             SupportState::Unknown => null,
         };
+    }
+
+    /**
+     * @return array{text: string, state: string}
+     */
+    private function endedSupportBadge(InstalledVersionStatus $status): array
+    {
+        return ['text' => $this->texts->noSecuritySupportText($status), 'state' => self::STATE_DANGER];
     }
 
     /**

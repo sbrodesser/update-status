@@ -73,7 +73,9 @@ final readonly class SystemInformationListener
         [$text, $icon, $informationStatus] = match ($status->releaseState()) {
             ReleaseState::Unverified => [$this->texts->unknownText($status), 'actions-exclamation-circle', InformationStatus::WARNING],
             ReleaseState::UpToDate => [$this->texts->upToDateText(), 'actions-check-circle', InformationStatus::OK],
-            default => [null, 'actions-check-circle', InformationStatus::OK],
+            ReleaseState::Outdated => [null, 'actions-exclamation-circle', InformationStatus::ERROR],
+            ReleaseState::OutdatedWithoutSecurityFixes => [null, 'actions-exclamation-circle', InformationStatus::WARNING],
+            default => [null, 'actions-info-circle', InformationStatus::NOTICE],
         };
         $value = $status->latestRelease->version . ($text !== null ? ' – ' . $text : '');
         $toolbarItem->addSystemInformation($this->labelService->labelReference('dropdown.latestRelease'), $value, $icon, $informationStatus);
@@ -86,7 +88,8 @@ final readonly class SystemInformationListener
             $toolbarItem->addSystemMessage(htmlspecialchars($this->texts->noSecuritySupportText($status)), InformationStatus::ERROR);
             return;
         }
-        if (!$this->settings->showRemainingDays) {
+        // The support period alone would suggest that everything is fine
+        if (!$this->settings->showRemainingDays || $status->releaseState() === ReleaseState::Unknown) {
             return;
         }
         $title = $this->labelService->labelReference('dropdown.securitySupport');

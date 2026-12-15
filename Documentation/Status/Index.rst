@@ -29,7 +29,9 @@ Version up to date
 ==================
 
 "Version up to date" is shown if the latest release of the installed major
-version is installed and the version has regular support.
+version is installed and the version has regular support. The latest
+:ref:`sprint release <status-sprint-releases>` before the LTS version is shown
+as up to date as well, although no end of support is known for it.
 
 It is not shown once the regular support has ended. Otherwise an unsupported
 version with its last available update installed would get a green icon as
@@ -130,7 +132,9 @@ Latest version unknown
 If the support data is stored but the latest release of the installed major
 version is not, administrators see the hint :ref:`"Latest version unknown"
 <display-hints>` instead of the status. The remaining support alone would
-suggest that everything is fine, so it is not shown then.
+suggest that everything is fine, so it is not shown then. If the support has
+ended, the warning "This system no longer receives security updates!" is shown
+in addition to the hint, as it applies whatever the latest release is.
 
 The command :ref:`update-status:update <updating-command>` fetches the support
 data and the latest release with separate requests and stores the support data
@@ -145,8 +149,8 @@ situations:
     major version is still missing.
 
 The display stays until a later run fetches the latest release. After an error,
-the next attempt follows after the :confval:`retryInterval <retry-interval>`.
-If the warning doesn't go away, run the command manually to see the error, and
-increase the :confval:`httpTimeout <http-timeout>` if the request times out. As
-long as a latest release is stored, a failed request doesn't cause this warning:
-the stored data stays in use.
+the next attempt follows after the :confval:`retryInterval <retry-interval>`, on
+the first run already after 5 minutes. If the warning doesn't go away, run the
+command manually to see the error, and increase the :confval:`httpTimeout
+<http-timeout>` if the request times out. As long as a latest release is stored,
+a failed request doesn't cause this warning: the stored data stays in use.

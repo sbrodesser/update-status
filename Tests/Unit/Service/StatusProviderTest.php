@@ -14,6 +14,7 @@ namespace Sbrodesser\UpdateStatus\Tests\Unit\Service;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
+use Sbrodesser\UpdateStatus\Domain\Dto\ReleaseState;
 use Sbrodesser\UpdateStatus\Domain\Dto\SecurityReleaseCheck;
 use Sbrodesser\UpdateStatus\Service\StatusCalculator;
 use Sbrodesser\UpdateStatus\Service\StatusProvider;
@@ -116,6 +117,22 @@ final class StatusProviderTest extends UnitTestCase
         self::assertNull($status->eltsEnd);
         self::assertFalse($status->hasSecuritySupport());
         self::assertFalse($status->isEltsPeriod());
+    }
+
+    /**
+     * e.g. after an upgrade from TYPO3 13 to 14 as long as fetching the latest release of 14 fails
+     */
+    #[Test]
+    public function latestReleaseOfThePreviousMajorVersionIsNotUsed(): void
+    {
+        $this->storeReleases('13.4.40');
+
+        $status = $this->createSubject('14.3.12')->getInstalledVersionStatus();
+
+        self::assertNotNull($status);
+        self::assertNull($status->latestRelease);
+        self::assertSame(ReleaseState::Unknown, $status->releaseState());
+        self::assertTrue($status->hasSecuritySupport());
     }
 
     #[Test]

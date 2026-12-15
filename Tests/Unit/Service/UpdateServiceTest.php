@@ -329,6 +329,45 @@ final class UpdateServiceTest extends UnitTestCase
         self::assertSame($expected, $this->createSubject('14.3.12')->update());
     }
 
+    /**
+     * @return iterable<string, array{bool, int}>
+     */
+    public static function missingLatestReleaseDataProvider(): iterable
+    {
+        yield 'first run' => [false, 300];
+        yield 'after an upgrade to a new major version' => [true, 3600];
+    }
+
+    #[Test]
+    #[DataProvider('missingLatestReleaseDataProvider')]
+    public function missingLatestReleaseIsFetchedByALaterRun(bool $isUpgrade, int $retryInterval): void
+    {
+        if ($isUpgrade) {
+            $this->storage->setMajorVersions([['version' => 13, 'maintained_until' => '2027-12-31T00:00:00+01:00']], strtotime(self::NOW) - 86400);
+            $this->storage->setLatestReleases(['13' => $this->releaseFixture('13.4.40')], '13.4.40', strtotime(self::NOW) - 60);
+        }
+        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $this->apiClient->method('fetchLatestRelease')->willThrowException(new ApiException('timeout', 1));
+
+        try {
+            $this->createSubject('14.3.12')->update();
+            self::fail('ApiException expected');
+        } catch (ApiException) {
+        }
+        self::assertSame('14.3', $this->storage->getMajorVersion('14')?->ltsVersion);
+        self::assertNull($this->storage->getLatestRelease('14'));
+
+        $this->apiClient = self::createStub(Typo3ApiClient::class);
+        $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.12'));
+        $subject = $this->createSubject('14.3.12');
+        $this->storage->setLastErrorAt(strtotime(self::NOW) - $retryInterval + 1);
+        self::assertSame(UpdateResult::WaitingForRetry, $subject->update());
+
+        $this->storage->setLastErrorAt(strtotime(self::NOW) - $retryInterval);
+        self::assertSame(UpdateResult::Updated, $subject->update());
+        self::assertSame('14.3.12', $this->storage->getLatestRelease('14')?->version);
+    }
+
     #[Test]
     public function invalidApiResponseIsNotStored(): void
     {

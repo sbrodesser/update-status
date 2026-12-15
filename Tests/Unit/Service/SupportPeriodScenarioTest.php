@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Sbrodesser\UpdateStatus\Configuration\BackendDisplay;
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
+use Sbrodesser\UpdateStatus\Domain\Dto\SecurityReleaseCheck;
 use Sbrodesser\UpdateStatus\EventListener\SystemInformationListener;
 use Sbrodesser\UpdateStatus\Report\UpdateStatusReport;
 use Sbrodesser\UpdateStatus\Service\BackendBadgeBuilder;
@@ -50,7 +51,7 @@ final class SupportPeriodScenarioTest extends UnitTestCase
     ];
 
     /**
-     * @return iterable<string, array{string, string, string|null, string, list<string>, list<string>, list<string>, int|null}>
+     * @return iterable<string, array{string, string, string|null, string, list<string>, list<string>, list<string>, int|null, 8?: string}>
      */
     public static function scenarioDataProvider(): iterable
     {
@@ -64,21 +65,21 @@ final class SupportPeriodScenarioTest extends UnitTestCase
         yield 'superseded sprint release before the LTS release' => [
             '14.1.0', '14.2.0', 'before the LTS release', '2026-12-05',
             ['danger: status.outdated 14.2.0', 'danger: status.noSecuritySupport 14'],
-            ['OK: 14.2.0', 'message ERROR: status.noSecuritySupport 14'],
+            ['ERROR: 14.2.0', 'message ERROR: status.noSecuritySupport 14'],
             ['updateStatusSupport ERROR: report.support.ended'],
             null,
         ];
         yield 'sprint release during regular support of the LTS version' => [
             '14.2.0', '14.3.12', 'LTS with ELTS', '2027-01-01',
             ['danger: status.outdated 14.3.12', 'danger: status.noSecuritySupport 14'],
-            ['OK: 14.3.12', 'message ERROR: status.noSecuritySupport 14'],
+            ['ERROR: 14.3.12', 'message ERROR: status.noSecuritySupport 14'],
             ['updateStatusSupport ERROR: report.support.ended'],
             null,
         ];
         yield 'sprint release during ELTS of the LTS version' => [
             '14.2.0', '14.3.12', 'LTS with ELTS', '2030-01-01',
             ['danger: status.outdated 14.3.12', 'danger: status.noSecuritySupport 14'],
-            ['OK: 14.3.12', 'message ERROR: status.noSecuritySupport 14'],
+            ['ERROR: 14.3.12', 'message ERROR: status.noSecuritySupport 14'],
             ['updateStatusSupport ERROR: report.support.ended'],
             null,
         ];
@@ -114,30 +115,54 @@ final class SupportPeriodScenarioTest extends UnitTestCase
             yield 'LTS version up to date, ' . $period => [
                 '14.3.12', '14.3.12', 'LTS with ELTS', $today,
                 $isUpToDateShown ? ['success: status.upToDate', $header] : [$header],
-                ['OK: 14.3.12' . ($isUpToDateShown ? ' – status.upToDate' : ''), $dropdown],
+                [$isUpToDateShown ? 'OK: 14.3.12 – status.upToDate' : 'NOTICE: 14.3.12', $dropdown],
                 [$report],
                 $days,
             ];
             yield 'LTS version with update, ' . $period => [
                 '14.3.11', '14.3.12', 'LTS with ELTS', $today,
                 ['danger: status.outdated 14.3.12', $header],
-                ['OK: 14.3.12', $dropdown],
+                ['ERROR: 14.3.12', $dropdown],
                 [$report],
                 $days,
             ];
         }
 
+        yield 'update without security fixes' => [
+            '14.3.11', '14.3.12', 'LTS with ELTS', '2029-03-31',
+            ['warning: status.outdated 14.3.12', 'success: status.remainingDays 91'],
+            ['WARNING: 14.3.12', 'NOTICE: status.remainingDays 91'],
+            ['updateStatusSupport OK: report.support.remainingDays 91'],
+            91,
+            '14.3.11',
+        ];
+        yield 'update with an older security release in between' => [
+            '14.3.10', '14.3.12', 'LTS with ELTS', '2029-03-31',
+            ['danger: status.outdated 14.3.12', 'success: status.remainingDays 91'],
+            ['ERROR: 14.3.12', 'NOTICE: status.remainingDays 91'],
+            ['updateStatusSupport OK: report.support.remainingDays 91'],
+            91,
+            '14.3.11',
+        ];
+        yield 'update without security fixes during ELTS' => [
+            '14.3.11', '14.3.12', 'LTS with ELTS', '2029-07-01',
+            ['warning: status.outdated 14.3.12', $elts[0]],
+            ['WARNING: 14.3.12', $elts[1]],
+            [$elts[2]],
+            -1,
+            '14.3.11',
+        ];
         yield 'end of regular support without ELTS' => [
             '14.3.12', '14.3.12', 'LTS without ELTS', '2029-07-01',
             ['danger: status.noSecuritySupport 14'],
-            ['OK: 14.3.12', 'message ERROR: status.noSecuritySupport 14'],
+            ['NOTICE: 14.3.12', 'message ERROR: status.noSecuritySupport 14'],
             ['updateStatusSupport ERROR: report.support.ended'],
             -1,
         ];
         yield 'end of ELTS before the end of regular support' => [
             '14.3.12', '14.3.12', 'ELTS ends before regular support', '2029-07-01',
             ['danger: status.noSecuritySupport 14'],
-            ['OK: 14.3.12', 'message ERROR: status.noSecuritySupport 14'],
+            ['NOTICE: 14.3.12', 'message ERROR: status.noSecuritySupport 14'],
             ['updateStatusSupport ERROR: report.support.ended'],
             -1,
         ];
@@ -166,6 +191,7 @@ final class SupportPeriodScenarioTest extends UnitTestCase
         array $expectedDropdown,
         array $expectedReport,
         ?int $expectedRemainingDays,
+        ?string $latestSecurityRelease = null,
     ): void {
         $todayDate = new \DateTimeImmutable($today . ' 12:00:00', new \DateTimeZone('Europe/Berlin'));
         $storage = new StatusStorage($this->createInMemoryRegistry());
@@ -173,6 +199,10 @@ final class SupportPeriodScenarioTest extends UnitTestCase
         $majorVersions[] = ['version' => 13.0, 'lts' => 13.4, 'maintained_until' => '2027-12-31T00:00:00+01:00'];
         $storage->setMajorVersions($majorVersions, $todayDate->getTimestamp());
         $release = ['version' => $latestRelease, 'date' => '2026-11-17T10:55:22+01:00'];
+        if ($latestSecurityRelease !== null) {
+            $release['type'] = 'regular';
+            $storage->setSecurityReleaseCheck(new SecurityReleaseCheck('14', $latestRelease, $latestSecurityRelease));
+        }
         $storage->setLatestReleases(['14' => $release], $installedVersion, $todayDate->getTimestamp());
         $settings = new ExtensionSettings(backendDisplay: BackendDisplay::Both);
         $labelService = $this->createLabelService();
