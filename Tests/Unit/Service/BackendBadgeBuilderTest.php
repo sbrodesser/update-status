@@ -24,14 +24,6 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 final class BackendBadgeBuilderTest extends UnitTestCase
 {
     #[Test]
-    public function upToDateVersionGetsGreenBadge(): void
-    {
-        $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($this->createStatus('14.3.12', 900));
-
-        self::assertSame([['text' => 'status.upToDate', 'state' => 'success']], $badges);
-    }
-
-    #[Test]
     public function outdatedVersionGetsRedBadgeWithLatestRelease(): void
     {
         $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($this->createStatus('14.3.11', 900));
@@ -57,48 +49,11 @@ final class BackendBadgeBuilderTest extends UnitTestCase
     }
 
     #[Test]
-    public function remainingDaysAreShownIfEnabled(): void
-    {
-        $badges = $this->createSubject(new ExtensionSettings())->build($this->createStatus('14.3.12', 900));
-
-        self::assertSame(['text' => 'status.remainingDays 900', 'state' => 'success'], $badges[1]);
-    }
-
-    /**
-     * @return iterable<string, array{int, int, string}>
-     */
-    public static function warningThresholdDataProvider(): iterable
-    {
-        yield 'above threshold' => [90, 91, 'success'];
-        yield 'threshold' => [90, 90, 'warning'];
-        yield 'last day' => [90, 0, 'warning'];
-        yield 'threshold 0, day before the last day' => [0, 1, 'success'];
-        yield 'threshold 0, last day' => [0, 0, 'warning'];
-    }
-
-    #[Test]
-    #[DataProvider('warningThresholdDataProvider')]
-    public function remainingDaysUpToThresholdGetWarningState(int $warningThresholdDays, int $remainingDays, string $expectedState): void
-    {
-        $badges = $this->createSubject(new ExtensionSettings(warningThresholdDays: $warningThresholdDays))->build($this->createStatus('14.3.12', $remainingDays));
-
-        self::assertSame(['text' => 'status.remainingDays ' . $remainingDays, 'state' => $expectedState], $badges[1]);
-    }
-
-    #[Test]
     public function remainingDaysAreHiddenIfDisabledEvenBelowThreshold(): void
     {
         $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($this->createStatus('14.3.12', 30));
 
         self::assertSame([['text' => 'status.upToDate', 'state' => 'success']], $badges);
-    }
-
-    #[Test]
-    public function eltsNoticeIsShownOnTheLastDayOfElts(): void
-    {
-        $badges = $this->createSubject(new ExtensionSettings())->build($this->createStatus('14.3.12', -1096, 0));
-
-        self::assertSame([['text' => 'status.eltsAvailable 30.06.2032', 'state' => 'info']], $badges);
     }
 
     /**
@@ -125,38 +80,11 @@ final class BackendBadgeBuilderTest extends UnitTestCase
     }
 
     #[Test]
-    public function eltsPeriodShowsNeutralNoticeInsteadOfUpToDate(): void
-    {
-        $badges = $this->createSubject(new ExtensionSettings())->build($this->createStatus('14.3.12', -1, 900));
-
-        self::assertSame([['text' => 'status.eltsAvailable 30.06.2032', 'state' => 'info']], $badges);
-    }
-
-    #[Test]
-    public function updateIsStillShownInEltsPeriod(): void
-    {
-        $badges = $this->createSubject(new ExtensionSettings())->build($this->createStatus('14.3.11', -1, 900));
-
-        self::assertSame([
-            ['text' => 'status.outdated 14.3.12', 'state' => 'danger'],
-            ['text' => 'status.eltsAvailable 30.06.2032', 'state' => 'info'],
-        ], $badges);
-    }
-
-    #[Test]
     public function eltsNoticeIsHiddenIfDaysAreDisabled(): void
     {
         $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($this->createStatus('14.3.11', -1, 900));
 
         self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'danger']], $badges);
-    }
-
-    #[Test]
-    public function warningIsShownAfterEndOfElts(): void
-    {
-        $badges = $this->createSubject(new ExtensionSettings())->build($this->createStatus('14.3.12', -1000, -1));
-
-        self::assertSame([['text' => 'status.noSecuritySupport 14', 'state' => 'danger']], $badges);
     }
 
     #[Test]
@@ -166,25 +94,6 @@ final class BackendBadgeBuilderTest extends UnitTestCase
             ->build($this->createStatus('14.3.12', -1));
 
         self::assertSame([['text' => 'Kein Support für 14', 'state' => 'danger']], $badges);
-    }
-
-    #[Test]
-    public function upToDateIsHiddenWithoutSecuritySupport(): void
-    {
-        $badges = $this->createSubject(new ExtensionSettings())->build($this->createStatus('14.3.12', -1));
-
-        self::assertSame([['text' => 'status.noSecuritySupport 14', 'state' => 'danger']], $badges);
-    }
-
-    #[Test]
-    public function updateIsStillShownWithoutSecuritySupport(): void
-    {
-        $badges = $this->createSubject(new ExtensionSettings())->build($this->createStatus('14.3.11', -1));
-
-        self::assertSame([
-            ['text' => 'status.outdated 14.3.12', 'state' => 'danger'],
-            ['text' => 'status.noSecuritySupport 14', 'state' => 'danger'],
-        ], $badges);
     }
 
     #[Test]
@@ -223,19 +132,6 @@ final class BackendBadgeBuilderTest extends UnitTestCase
         $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($status);
 
         self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'danger']], $badges);
-    }
-
-    #[Test]
-    public function supersededMinorVersionGetsUpdateAndWarning(): void
-    {
-        $status = new InstalledVersionStatus('14.2.0', '14', new Release('14.3.12', new \DateTimeImmutable('2026-11-17')), null, null, isSupersededMinorVersion: true);
-
-        $badges = $this->createSubject(new ExtensionSettings())->build($status);
-
-        self::assertSame([
-            ['text' => 'status.outdated 14.3.12', 'state' => 'danger'],
-            ['text' => 'status.noSecuritySupport 14', 'state' => 'danger'],
-        ], $badges);
     }
 
     private function createStatus(

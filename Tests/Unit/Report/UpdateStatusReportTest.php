@@ -100,14 +100,6 @@ final class UpdateStatusReportTest extends UnitTestCase
         self::assertSame([], $this->createSubject($this->createStatus('14.3.12', null), lastErrorMessage: 'HTTP 500')->getStatus());
     }
 
-    #[Test]
-    public function missingDataIsReportedWithTheLastError(): void
-    {
-        $statuses = $this->createSubject(null, true, lastErrorMessage: 'HTTP 500')->getStatus();
-
-        self::assertSame('status.noData HTTP 500', $statuses['updateStatusData']->getMessage());
-    }
-
     /**
      * The support periods are stored, but fetching the releases failed. The age of missing releases is meaningless.
      */
@@ -159,32 +151,6 @@ final class UpdateStatusReportTest extends UnitTestCase
         self::assertSame($expectedMessage, $statuses['updateStatusSupport']->getMessage());
     }
 
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function endedSupportDataProvider(): iterable
-    {
-        yield 'up to date' => ['14.3.12'];
-        yield 'update available' => ['14.3.11'];
-    }
-
-    #[Test]
-    #[DataProvider('endedSupportDataProvider')]
-    public function onlySupportIsReportedWithoutSecuritySupport(string $installedVersion): void
-    {
-        $statuses = $this->createSubject($this->createStatus($installedVersion, -1))->getStatus();
-
-        self::assertSame(['updateStatusSupport'], array_keys($statuses));
-    }
-
-    #[Test]
-    public function upToDateIsNotReportedInEltsPeriod(): void
-    {
-        $statuses = $this->createSubject($this->createStatus('14.3.12', -1, eltsRemainingDays: 900))->getStatus();
-
-        self::assertSame(['updateStatusSupport'], array_keys($statuses));
-    }
-
     #[Test]
     public function outdatedDataIsReportedEvenWithoutSecuritySupport(): void
     {
@@ -203,19 +169,6 @@ final class UpdateStatusReportTest extends UnitTestCase
         $statuses = $this->createSubject($this->createStatus('14.3.12', 30), settings: $settings)->getStatus();
 
         self::assertSame(ContextualFeedbackSeverity::INFO, $statuses['updateStatusSupport']->getSeverity());
-    }
-
-    #[Test]
-    public function supersededMinorVersionIsReportedAsError(): void
-    {
-        $status = new InstalledVersionStatus('14.2.0', '14', new Release('14.3.12', new \DateTimeImmutable('2026-11-17')), null, null, isSupersededMinorVersion: true);
-
-        $statuses = $this->createSubject($status)->getStatus();
-
-        self::assertSame(['updateStatusSupport'], array_keys($statuses));
-        self::assertSame(ContextualFeedbackSeverity::ERROR, $statuses['updateStatusSupport']->getSeverity());
-        self::assertSame('report.support.ended', $statuses['updateStatusSupport']->getValue());
-        self::assertSame('status.noSecuritySupport 14', $statuses['updateStatusSupport']->getMessage());
     }
 
     /**

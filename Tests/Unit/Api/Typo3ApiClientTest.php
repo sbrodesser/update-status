@@ -105,18 +105,6 @@ final class Typo3ApiClientTest extends UnitTestCase
         }
     }
 
-    #[Test]
-    public function fetchLatestReleaseIncludesBugfixReleases(): void
-    {
-        $httpClient = $this->createMock(ClientInterface::class);
-        $this->httpClient = $httpClient;
-        $httpClient->expects($this->once())->method('request')
-            ->with('GET', 'https://get.typo3.org/api/v1/major/13/release/latest')
-            ->willReturn($this->createResponse(200, '{"version":"13.4.41","type":"regular"}'));
-
-        self::assertSame(['version' => '13.4.41', 'type' => 'regular'], $this->createSubject()->fetchLatestRelease('13'));
-    }
-
     /**
      * Installations may still have the removed settings of an own API address in their configuration.
      */

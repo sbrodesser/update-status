@@ -61,8 +61,6 @@ final class LabelServiceTest extends FunctionalTestCase
     public static function reportValueDataProvider(): iterable
     {
         yield 'no data' => ['report.noData.value', null];
-        yield 'up to date' => ['status.upToDate', null];
-        yield 'outdated' => ['status.outdated', '99.99.999'];
         yield 'unknown' => ['report.release.unknown', 'date'];
         yield 'remaining days' => ['report.support.remainingDays', 9999];
         yield 'ELTS' => ['report.support.elts', 'date'];

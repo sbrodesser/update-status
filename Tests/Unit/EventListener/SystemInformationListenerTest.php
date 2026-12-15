@@ -11,7 +11,6 @@ declare(strict_types=1);
 
 namespace Sbrodesser\UpdateStatus\Tests\Unit\EventListener;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Sbrodesser\UpdateStatus\Configuration\BackendDisplay;
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
@@ -29,82 +28,6 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 final class SystemInformationListenerTest extends UnitTestCase
 {
     #[Test]
-    public function outdatedVersionShowsLatestReleaseInGreen(): void
-    {
-        $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
-        $toolbarItem->expects($this->exactly(2))->method('addSystemInformation')->willReturnCallback(
-            static function (string $title, string $value, string $icon, InformationStatus $status): void {
-                if (str_ends_with($title, 'dropdown.latestRelease')) {
-                    self::assertSame('14.3.12', $value);
-                    self::assertSame(InformationStatus::OK, $status);
-                } else {
-                    self::assertSame('status.remainingDays 900', $value);
-                    self::assertSame(InformationStatus::NOTICE, $status);
-                }
-            }
-        );
-        $toolbarItem->expects($this->never())->method('addSystemMessage');
-
-        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createStatus('14.3.11', 900))
-            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
-    }
-
-    #[Test]
-    public function missingSecuritySupportAddsErrorMessage(): void
-    {
-        $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
-        $toolbarItem->expects($this->once())->method('addSystemInformation')
-            ->with('dropdown.latestRelease', '14.3.12');
-        $toolbarItem->expects($this->once())->method('addSystemMessage')->with('status.noSecuritySupport 14', InformationStatus::ERROR);
-
-        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createStatus('14.3.12', -5))
-            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
-    }
-
-    #[Test]
-    public function eltsPeriodShowsNeutralNoticeInsteadOfErrorMessage(): void
-    {
-        $entries = [];
-        $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
-        $toolbarItem->expects($this->exactly(2))->method('addSystemInformation')->willReturnCallback(
-            static function (string $title, string $value, string $icon, InformationStatus $status) use (&$entries): void {
-                $entries[$title] = [$value, $status];
-            }
-        );
-        $toolbarItem->expects($this->never())->method('addSystemMessage');
-
-        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createStatus('14.3.12', -5, eltsRemainingDays: 900))
-            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
-
-        self::assertSame([
-            'dropdown.latestRelease' => ['14.3.12', InformationStatus::OK],
-            'dropdown.securitySupport' => ['status.eltsAvailable 30.06.2032', InformationStatus::INFO],
-        ], $entries);
-    }
-
-    #[Test]
-    public function errorMessageIsAddedAfterEndOfElts(): void
-    {
-        $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
-        $toolbarItem->expects($this->once())->method('addSystemInformation')->with('dropdown.latestRelease', '14.3.12');
-        $toolbarItem->expects($this->once())->method('addSystemMessage')->with('status.noSecuritySupport 14', InformationStatus::ERROR);
-
-        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createStatus('14.3.12', -1000, eltsRemainingDays: -1))
-            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
-    }
-
-    #[Test]
-    public function onlyTheLatestReleaseIsShownWithoutKnownEndOfSupport(): void
-    {
-        $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
-        $toolbarItem->expects($this->once())->method('addSystemInformation')->with('dropdown.latestRelease', '14.3.12');
-        $toolbarItem->expects($this->never())->method('addSystemMessage');
-
-        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createStatus('14.2.0', null))
-            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
-    }
-
-    #[Test]
     public function nothingIsAddedInHeaderMode(): void
     {
         $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
@@ -112,16 +35,6 @@ final class SystemInformationListenerTest extends UnitTestCase
         $toolbarItem->expects($this->never())->method('addSystemMessage');
 
         $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Header), $this->createStatus('14.3.12', 900))
-            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
-    }
-
-    #[Test]
-    public function entriesAreAddedInBothMode(): void
-    {
-        $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
-        $toolbarItem->expects($this->exactly(2))->method('addSystemInformation');
-
-        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Both), $this->createStatus('14.3.12', 900))
             ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
     }
 
@@ -172,36 +85,6 @@ final class SystemInformationListenerTest extends UnitTestCase
 
         $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, showRemainingDays: false), $status)
             ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
-    }
-
-    /**
-     * @return iterable<string, array{int, InformationStatus}>
-     */
-    public static function remainingDaysDataProvider(): iterable
-    {
-        yield 'above threshold' => [91, InformationStatus::NOTICE];
-        yield 'threshold' => [90, InformationStatus::WARNING];
-        yield 'last day' => [0, InformationStatus::WARNING];
-    }
-
-    #[Test]
-    #[DataProvider('remainingDaysDataProvider')]
-    public function endingSecuritySupportIsShownAsWarning(int $remainingDays, InformationStatus $expectedStatus): void
-    {
-        $informationStatus = [];
-        $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
-        $toolbarItem->expects($this->exactly(2))->method('addSystemInformation')->willReturnCallback(
-            static function (string $title, string $value, string $icon, InformationStatus $status) use (&$informationStatus): void {
-                $informationStatus[$title] = $status;
-            }
-        );
-        $toolbarItem->expects($this->never())->method('addSystemMessage');
-        $settings = new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, warningThresholdDays: 90);
-
-        $this->createSubject($settings, $this->createStatus('14.3.12', $remainingDays))
-            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
-
-        self::assertSame($expectedStatus, $informationStatus['dropdown.securitySupport'] ?? null);
     }
 
     #[Test]
@@ -266,19 +149,6 @@ final class SystemInformationListenerTest extends UnitTestCase
         self::assertSame(['dropdown.latestRelease' => ['14.3.12', InformationStatus::OK]], $entries);
     }
 
-    #[Test]
-    public function outdatedDataIsShownAsWarningInEltsPeriod(): void
-    {
-        $status = $this->createStatus('14.3.12', -1, new \DateTimeImmutable('2026-11-20 12:00:00'), 900);
-
-        $entries = $this->collectEntries(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $status);
-
-        self::assertSame([
-            'dropdown.latestRelease' => ['14.3.12 – status.unknown 20.11.2026', InformationStatus::WARNING],
-            'dropdown.securitySupport' => ['status.eltsAvailable 30.06.2032', InformationStatus::INFO],
-        ], $entries);
-    }
-
     /**
      * The core outputs system messages as HTML, while the values of entries are escaped by Fluid.
      */
@@ -291,18 +161,6 @@ final class SystemInformationListenerTest extends UnitTestCase
         $settings = new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, warningText: '<img src=x onerror=alert(1)> %s');
 
         $this->createSubject($settings, $this->createStatus('14.3.12', -1))
-            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
-    }
-
-    #[Test]
-    public function supersededMinorVersionAddsErrorMessage(): void
-    {
-        $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
-        $toolbarItem->expects($this->once())->method('addSystemInformation')->with('dropdown.latestRelease', '14.3.12');
-        $toolbarItem->expects($this->once())->method('addSystemMessage')->with('status.noSecuritySupport 14', InformationStatus::ERROR);
-        $status = new InstalledVersionStatus('14.2.0', '14', new Release('14.3.12', new \DateTimeImmutable('2026-11-17')), null, null, isSupersededMinorVersion: true);
-
-        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $status)
             ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
     }
 

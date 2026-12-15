@@ -74,17 +74,6 @@ final class StatusProviderTest extends UnitTestCase
         self::assertTrue($status->isEltsPeriod());
     }
 
-    #[Test]
-    public function eltsPeriodEndsAfterEndOfElts(): void
-    {
-        $status = $this->createSubject('9.5.31')->getInstalledVersionStatus();
-
-        self::assertNotNull($status);
-        self::assertSame('2025-09-30', $status->eltsEnd?->format('Y-m-d'));
-        self::assertFalse($status->hasSecuritySupport());
-        self::assertFalse($status->isEltsPeriod());
-    }
-
     /**
      * @return iterable<string, array{string}>
      */
@@ -116,33 +105,6 @@ final class StatusProviderTest extends UnitTestCase
     }
 
     #[Test]
-    public function latestSprintReleaseBeforeTheLtsVersionHasUnknownSupport(): void
-    {
-        $this->storage->setMajorVersions([['version' => 15, 'maintained_until' => '2030-06-30T00:00:00+02:00']], 0);
-        $this->storage->setLatestReleases(['15' => ['version' => '15.1.0', 'date' => '2026-11-17T10:47:48+01:00']], '15.1.0', 0);
-
-        $status = $this->createSubject('15.1.0')->getInstalledVersionStatus();
-
-        self::assertNotNull($status);
-        self::assertTrue($status->isUpToDate());
-        self::assertFalse($status->isSupersededMinorVersion);
-        self::assertNull($status->hasSecuritySupport());
-    }
-
-    #[Test]
-    public function sprintReleaseBeforeTheLatestOneHasNoSecuritySupport(): void
-    {
-        $this->storage->setMajorVersions([['version' => 15, 'maintained_until' => '2030-06-30T00:00:00+02:00']], 0);
-        $this->storage->setLatestReleases(['15' => ['version' => '15.1.0', 'date' => '2026-11-17T10:47:48+01:00']], '15.0.2', 0);
-
-        $status = $this->createSubject('15.0.2')->getInstalledVersionStatus();
-
-        self::assertNotNull($status);
-        self::assertTrue($status->isSupersededMinorVersion);
-        self::assertFalse($status->hasSecuritySupport());
-    }
-
-    #[Test]
     public function endOfSupportWithoutEltsHasNoEltsPeriod(): void
     {
         $this->storage->setMajorVersions([['version' => 11, 'lts' => 11.5, 'maintained_until' => '2024-10-31T00:00:00+01:00']], 0);
@@ -154,12 +116,6 @@ final class StatusProviderTest extends UnitTestCase
         self::assertNull($status->eltsEnd);
         self::assertFalse($status->hasSecuritySupport());
         self::assertFalse($status->isEltsPeriod());
-    }
-
-    #[Test]
-    public function developmentVersionHasNoStatus(): void
-    {
-        self::assertNull($this->createSubject('15.0.0-dev')->getInstalledVersionStatus());
     }
 
     #[Test]

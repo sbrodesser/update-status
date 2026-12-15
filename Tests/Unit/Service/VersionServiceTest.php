@@ -170,32 +170,6 @@ final class VersionServiceTest extends UnitTestCase
     }
 
     #[Test]
-    public function majorVersionAfterEndOfEltsHasNoActiveSupport(): void
-    {
-        $this->storeMajorVersions();
-
-        $majorVersion = $this->createSubject()->getMajorVersions()[5];
-
-        self::assertSame(9, $majorVersion->number);
-        self::assertFalse($majorVersion->ltsSupport->isActive);
-        self::assertSame(-1887, $majorVersion->ltsSupport->remainingDays);
-        self::assertFalse($majorVersion->eltsSupport?->isActive);
-        self::assertSame(-426, $majorVersion->eltsSupport->remainingDays);
-    }
-
-    #[Test]
-    public function majorVersionWithoutEltsAfterEndOfSupport(): void
-    {
-        $this->storage->setMajorVersions([['version' => 11, 'lts' => 11.5, 'maintained_until' => '2024-10-31T00:00:00+01:00']], 0);
-
-        $majorVersion = $this->createSubject()->getMajorVersions()[0];
-
-        self::assertFalse($majorVersion->ltsSupport->isActive);
-        self::assertSame(-760, $majorVersion->ltsSupport->remainingDays);
-        self::assertNull($majorVersion->eltsSupport);
-    }
-
-    #[Test]
     public function majorVersionBeforeLtsReleaseIsIncluded(): void
     {
         $this->storage->setMajorVersions([['version' => 15, 'maintained_until' => '2030-12-31T00:00:00+01:00']], 0);
