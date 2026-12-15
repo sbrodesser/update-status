@@ -35,7 +35,7 @@ final class SystemInformationListenerTest extends UnitTestCase
         $toolbarItem->expects($this->never())->method('addSystemInformation');
         $toolbarItem->expects($this->never())->method('addSystemMessage');
 
-        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Header), $this->createStatus('14.3.12', 900))
+        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Header), self::createStatus('14.3.12', 900))
             ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
     }
 
@@ -43,17 +43,17 @@ final class SystemInformationListenerTest extends UnitTestCase
     public function entriesAreMovedBehindTypo3Version(): void
     {
         $toolbarItem = (new \ReflectionClass(SystemInformationToolbarItem::class))->newInstanceWithoutConstructor();
-        $toolbarItem->addSystemInformation('LLL:EXT:backend/Resources/Private/Language/locallang_toolbar.xlf:toolbarItems.sysinfo.typo3-version', '14.3.11', 'information-typo3-version');
+        $toolbarItem->addSystemInformation('LLL:EXT:backend/Resources/Private/Language/locallang_toolbar.xlf:toolbarItems.sysinfo.typo3-version', '14.3.12', 'information-typo3-version');
         $toolbarItem->addSystemInformation('PHP', '8.4.28', 'information-php-version');
         $toolbarItem->addSystemInformation('Database', 'MariaDB', 'information-database');
 
-        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createStatus('14.3.11', 900))
+        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), self::createStatus('14.3.12', 900))
             ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
 
         $systemInformation = (new \ReflectionProperty(SystemInformationToolbarItem::class, 'systemInformation'))->getValue($toolbarItem);
         self::assertIsArray($systemInformation);
         self::assertSame(
-            ['14.3.11', '14.3.12', 'status.remainingDays 900', '8.4.28', 'MariaDB'],
+            ['14.3.12', '14.3.12 – status.upToDate', 'status.remainingDays 900', '8.4.28', 'MariaDB'],
             array_column($systemInformation, 'value')
         );
     }
@@ -64,12 +64,12 @@ final class SystemInformationListenerTest extends UnitTestCase
         $toolbarItem = (new \ReflectionClass(SystemInformationToolbarItem::class))->newInstanceWithoutConstructor();
         $toolbarItem->addSystemInformation('PHP', '8.4.28', 'information-php-version');
 
-        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, showRemainingDays: false), $this->createStatus('14.3.11', 900))
+        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, showRemainingDays: false), self::createStatus('14.3.12', 900))
             ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
 
         $systemInformation = (new \ReflectionProperty(SystemInformationToolbarItem::class, 'systemInformation'))->getValue($toolbarItem);
         self::assertIsArray($systemInformation);
-        self::assertSame(['8.4.28', '14.3.12'], array_column($systemInformation, 'value'));
+        self::assertSame(['8.4.28', '14.3.12 – status.upToDate'], array_column($systemInformation, 'value'));
     }
 
     #[Test]
@@ -82,7 +82,7 @@ final class SystemInformationListenerTest extends UnitTestCase
             'actions-exclamation-circle',
             InformationStatus::WARNING,
         );
-        $status = $this->createStatus('14.3.12', 900, new \DateTimeImmutable('2026-11-20 12:00:00'));
+        $status = self::createStatus('14.3.12', 900, new \DateTimeImmutable('2026-11-20 12:00:00'));
 
         $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, showRemainingDays: false), $status)
             ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
@@ -113,7 +113,7 @@ final class SystemInformationListenerTest extends UnitTestCase
     #[Test]
     public function upToDateIsAddedToTheLatestRelease(): void
     {
-        $entries = $this->collectEntries(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createStatus('14.3.12', 900));
+        $entries = $this->collectEntries(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), self::createStatus('14.3.12', 900));
 
         self::assertSame([
             'dropdown.latestRelease' => ['14.3.12 – status.upToDate', InformationStatus::OK],
@@ -163,27 +163,43 @@ final class SystemInformationListenerTest extends UnitTestCase
     {
         $settings = new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, showRemainingDays: false);
 
-        $entries = $this->collectEntries($settings, $this->createStatus('14.3.12', -1, eltsRemainingDays: 900));
+        $entries = $this->collectEntries($settings, self::createStatus('14.3.12', -1, eltsRemainingDays: 900));
 
         self::assertSame(['dropdown.latestRelease' => ['14.3.12', InformationStatus::NOTICE]], $entries);
+    }
+
+    /**
+     * @return iterable<string, array{ExtensionSettings, InstalledVersionStatus, string}>
+     */
+    public static function configuredMessageDataProvider(): iterable
+    {
+        $html = '<img src=x onerror=alert(1)> %s';
+        yield 'update' => [
+            new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, outdatedText: $html),
+            self::createStatus('14.3.11', 900),
+            '&lt;img src=x onerror=alert(1)&gt; 14.3.12',
+        ];
+        yield 'no support' => [
+            new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, warningText: $html),
+            self::createStatus('14.3.12', -1),
+            '&lt;img src=x onerror=alert(1)&gt; 14',
+        ];
     }
 
     /**
      * The core outputs system messages as HTML, while the values of entries are escaped by Fluid.
      */
     #[Test]
-    public function configuredWarningTextIsEscapedInTheMessage(): void
+    #[DataProvider('configuredMessageDataProvider')]
+    public function configuredTextIsEscapedInTheMessage(ExtensionSettings $settings, InstalledVersionStatus $status, string $expected): void
     {
         $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
-        $toolbarItem->expects($this->once())->method('addSystemMessage')
-            ->with('&lt;img src=x onerror=alert(1)&gt; 14', InformationStatus::ERROR);
-        $settings = new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, warningText: '<img src=x onerror=alert(1)> %s');
+        $toolbarItem->expects($this->once())->method('addSystemMessage')->with($expected, InformationStatus::ERROR);
 
-        $this->createSubject($settings, $this->createStatus('14.3.12', -1))
-            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
+        $this->createSubject($settings, $status)->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
     }
 
-    private function createStatus(
+    private static function createStatus(
         string $installedVersion,
         ?int $remainingDays,
         ?\DateTimeImmutable $lastCheck = null,

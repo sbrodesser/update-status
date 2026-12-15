@@ -142,6 +142,8 @@ the system information dropdown shows:
 *   **Support:** the remaining days, marked as a warning from 90 days, and the
     end of ELTS after the end of regular support. Not shown if the latest
     release is unknown.
+*   An error message if an update with security fixes is available, or if it is
+    unknown whether it contains any.
 *   An error message after the end of ELTS, or of regular support without ELTS,
     and for superseded sprint releases.
 *   A warning as long as no data has been fetched, or if the latest release is

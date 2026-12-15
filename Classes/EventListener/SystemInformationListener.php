@@ -79,6 +79,10 @@ final readonly class SystemInformationListener
         };
         $value = $status->latestRelease->version . ($text !== null ? ' – ' . $text : '');
         $toolbarItem->addSystemInformation($this->labelService->labelReference('dropdown.latestRelease'), $value, $icon, $informationStatus);
+        if ($status->releaseState() === ReleaseState::Outdated) {
+            // Without any message, the core states that the system is fully operational
+            $toolbarItem->addSystemMessage(htmlspecialchars($this->texts->outdatedText($status)), InformationStatus::ERROR);
+        }
     }
 
     private function addSupportEntry(SystemInformationToolbarItem $toolbarItem, InstalledVersionStatus $status): void
