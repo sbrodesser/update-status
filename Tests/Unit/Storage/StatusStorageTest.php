@@ -112,4 +112,19 @@ final class StatusStorageTest extends UnitTestCase
 
         self::assertNull($subject->getSecurityReleaseCheck());
     }
+
+    /**
+     * Otherwise an attempt that is terminated would be reported with the error of an earlier one.
+     */
+    #[Test]
+    public function newAttemptRemovesThePreviousErrorMessage(): void
+    {
+        $subject = new StatusStorage($this->createInMemoryRegistry());
+        $subject->setLastErrorMessage('timeout');
+
+        $subject->startAttempt(1796299200);
+
+        self::assertSame(1796299200, $subject->getLastErrorAt());
+        self::assertSame('', $subject->getLastErrorMessage());
+    }
 }

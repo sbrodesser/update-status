@@ -155,6 +155,34 @@ final class UpdateServiceTest extends UnitTestCase
         self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.12')->update());
     }
 
+    /**
+     * @return iterable<string, array{int, int, UpdateResult}>
+     */
+    public static function installedMajorVersionDataProvider(): iterable
+    {
+        yield 'unknown, before the retry interval' => [13, 3599, UpdateResult::Current];
+        yield 'unknown, after the retry interval' => [13, 3600, UpdateResult::Updated];
+        yield 'known, after the retry interval' => [14, 3600, UpdateResult::Current];
+    }
+
+    /**
+     * e.g. after a TYPO3 major upgrade
+     */
+    #[Test]
+    #[DataProvider('installedMajorVersionDataProvider')]
+    public function updateFetchesMajorVersionsEarlierIfTheInstalledOneIsUnknown(int $storedMajorVersion, int $majorAge, UpdateResult $expected): void
+    {
+        $apiClient = $this->mockApiClient();
+        $this->storeCurrentData('14.3.12');
+        $majorVersions = [['version' => $storedMajorVersion, 'maintained_until' => '2029-06-30T00:00:00+02:00']];
+        $this->storage->setMajorVersions($majorVersions, strtotime(self::NOW) - $majorAge);
+        $apiClient->expects($this->exactly($expected === UpdateResult::Updated ? 1 : 0))
+            ->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $apiClient->method('fetchLatestRelease')->willReturnCallback($this->releaseOf14('14.3.12'));
+
+        self::assertSame($expected, $this->createSubject('14.3.12')->update());
+    }
+
     #[Test]
     public function forcedUpdateFetchesCurrentData(): void
     {
@@ -255,9 +283,25 @@ final class UpdateServiceTest extends UnitTestCase
     {
         $this->storeCurrentData('14.3.12');
         $this->storage->startAttempt(strtotime(self::NOW) - 60);
+        $this->storage->setLastErrorMessage('timeout');
 
         self::assertSame(UpdateResult::Current, $this->createSubject('14.3.12')->update());
         self::assertSame(0, $this->storage->getLastErrorAt());
+        self::assertSame('', $this->storage->getLastErrorMessage());
+    }
+
+    #[Test]
+    public function errorMessageWithInvalidUtf8IsStored(): void
+    {
+        $this->apiClient->method('fetchMajorVersions')->willThrowException(new ApiException("Invalid \xC3\x28 response", 1));
+
+        try {
+            $this->createSubject('14.3.12')->update();
+            self::fail('ApiException expected');
+        } catch (ApiException) {
+        }
+
+        self::assertSame('Invalid ?( response', $this->storage->getLastErrorMessage());
     }
 
     /**
