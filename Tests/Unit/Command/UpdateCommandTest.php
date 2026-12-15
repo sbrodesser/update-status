@@ -82,7 +82,10 @@ final class UpdateCommandTest extends UnitTestCase
         $release = new Release('13.4.30', new \DateTimeImmutable('2026-11-17'));
         $eltsEnd = new \DateTimeImmutable('2030-12-31');
         yield 'regular support' => [new InstalledVersionStatus('13.4.29', '13', $release, null, 400, $eltsEnd, 1500), '13.4.29', '13.4.30', '400', '2030-12-31'];
-        yield 'ELTS period' => [new InstalledVersionStatus('13.4.29', '13', $release, null, -1, $eltsEnd, 900), '13.4.29', '13.4.30', '-1', '2030-12-31'];
+        yield 'ELTS period' => [new InstalledVersionStatus('13.4.29', '13', $release, null, -1, $eltsEnd, 900), '13.4.29', '13.4.30', 'Ended', '2030-12-31'];
+        yield 'last day of ELTS' => [new InstalledVersionStatus('13.4.29', '13', $release, null, -1096, $eltsEnd, 0), '13.4.29', '13.4.30', 'Ended', '2030-12-31'];
+        yield 'after ELTS' => [new InstalledVersionStatus('13.4.29', '13', $release, null, -1097, $eltsEnd, -1), '13.4.29', '13.4.30', 'Ended', 'Ended'];
+        yield 'ended without ELTS' => [new InstalledVersionStatus('13.4.29', '13', $release, null, -1), '13.4.29', '13.4.30', 'Ended', '-'];
         yield 'last day' => [new InstalledVersionStatus('13.4.29', '13', $release, null, 0), '13.4.29', '13.4.30', '0', '-'];
         yield 'unknown values' => [new InstalledVersionStatus('13.4.29', '13', null, null, null), '13.4.29', '-', '-', '-'];
     }

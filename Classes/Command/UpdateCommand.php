@@ -32,6 +32,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 )]
 final class UpdateCommand extends Command
 {
+    private const ENDED = 'Ended';
+
     public function __construct(
         private readonly UpdateService $updateService,
         private readonly StatusProvider $statusProvider,
@@ -73,11 +75,29 @@ final class UpdateCommand extends Command
             $io->definitionList(
                 ['Installed version' => $status->installedVersion],
                 ['Latest release' => $status->latestRelease->version ?? '-'],
-                ['Remaining days of support' => $status->remainingDays ?? '-'],
-                ['ELTS available until' => $status->eltsEnd?->format('Y-m-d') ?? '-'],
+                ['Remaining days of support' => $this->remainingDays($status)],
+                ['ELTS available until' => $this->eltsEnd($status)],
             );
         }
         return Command::SUCCESS;
+    }
+
+    private function remainingDays(InstalledVersionStatus $status): string
+    {
+        return match (true) {
+            $status->remainingDays === null => '-',
+            $status->remainingDays < 0 => self::ENDED,
+            default => (string)$status->remainingDays,
+        };
+    }
+
+    private function eltsEnd(InstalledVersionStatus $status): string
+    {
+        return match (true) {
+            !$status->eltsEnd instanceof \DateTimeImmutable => '-',
+            $status->eltsRemainingDays !== null && $status->eltsRemainingDays < 0 => self::ENDED,
+            default => $status->eltsEnd->format('Y-m-d'),
+        };
     }
 
     private function waitingForRetryMessage(): string
