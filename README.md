@@ -39,7 +39,7 @@ vendor/bin/typo3 update-status:update
 
 It only sends requests when the stored data is outdated: by default the latest release once a day and the support periods once a week, with one request each. Until the first successful run, administrators see a hint in the backend instead of the status.
 
-If the API can't be reached, the stored data stays in use and the next attempt follows an hour later, or after 5 minutes if no data is stored yet. If the last successful check is more than a week old, the backend shows a warning instead of "Version up to date".
+If the API can't be reached, the stored data stays in use and the next attempt follows an hour later, or after 5 minutes if no data is stored yet. Until an update succeeds, the scheduler task stays marked as failed. After two days without a successful update, whatever the reason, the backend shows a warning instead of "Version up to date".
 
 The requests contain the installed TYPO3 major version, but no other data about the site.
 
@@ -55,7 +55,7 @@ Intervals, texts and the position in the backend can be changed in the extension
 
 ## Notification by email
 
-With the system extension `reports`, the status report (System > Reports > Status) shows how long the installed version is supported. Whether an update is available is already shown there by the TYPO3 core. Its scheduler task "System Status Update" sends warnings and errors by email. See the [manual](https://docs.typo3.org/p/sbrodesser/update-status/main/en-us/Notification/Index.html).
+With the system extension `reports`, the status report (System > Reports > Status) shows how long the installed version is supported and warns about missing or outdated data. Whether an update is available is already shown there by the TYPO3 core. Its scheduler task "System Status Update" sends warnings and errors by email. See the [manual](https://docs.typo3.org/p/sbrodesser/update-status/main/en-us/Notification/Index.html).
 
 ## Use the data in other extensions
 

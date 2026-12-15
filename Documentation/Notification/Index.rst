@@ -9,10 +9,10 @@ The extension doesn't send emails itself. With the system extension
 shows a section "Update Status", and the scheduler task of the core sends its
 warnings and errors by email.
 
-The section shows the support period. Whether a newer release is available is
-already reported by the core in the entry "TYPO3" of the section "TYPO3
-System", which asks get.typo3.org each time the report is opened. The extension
-doesn't repeat it.
+The section shows the support period and warns about missing or outdated data.
+Whether a newer release is available is already reported by the core in the
+entry "TYPO3" of the section "TYPO3 System", which asks get.typo3.org each time
+the report is opened. The extension doesn't repeat it.
 
 ..  _notification-report:
 
@@ -33,8 +33,9 @@ Status report
         -   Info
     *   -   Regular support has ended, ELTS is available
         -   Info
-    *   -   No data yet, or the last successful check is more than
-            :ref:`a week ago <status-up-to-date>`
+    *   -   No data yet, or the data was last fetched
+            :ref:`more than two days ago <status-up-to-date>`. The message
+            contains the last error, if there was one.
         -   Warning
     *   -   ELTS has ended, or regular support without ELTS, or a
             :ref:`superseded sprint release <status-sprint-releases>` is

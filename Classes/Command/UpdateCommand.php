@@ -44,6 +44,10 @@ final class UpdateCommand extends Command
         $this->addOption('force', 'f', InputOption::VALUE_NONE, 'Fetch even if the stored data is still up to date.');
     }
 
+    /**
+     * Errors are thrown instead of returning Command::FAILURE, because the scheduler only stores and shows the message
+     * of an exception. The exception code is the exit code.
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
@@ -51,14 +55,16 @@ final class UpdateCommand extends Command
             $force = (bool)$input->getOption('force');
             $result = $this->updateService->update($force);
         } catch (ApiException $exception) {
-            $io->error($exception->getMessage());
-            return Command::FAILURE;
+            throw new \RuntimeException($exception->getMessage(), Command::FAILURE, $exception);
+        }
+        if ($result === UpdateResult::WaitingForRetry) {
+            // No success, as the scheduler only shows the result of the last run
+            throw new \RuntimeException($this->waitingForRetryMessage(), Command::FAILURE);
         }
 
         $message = match ($result) {
             UpdateResult::Updated => 'Release data updated.',
             UpdateResult::Current => 'Release data is current, nothing fetched (use --force to fetch anyway).',
-            UpdateResult::WaitingForRetry => 'The last update failed or is still running, nothing fetched (use --force to try again now).',
             UpdateResult::Locked => 'Another process is already updating the release data, nothing fetched.',
         };
         $io->writeln($message);
@@ -72,5 +78,11 @@ final class UpdateCommand extends Command
             );
         }
         return Command::SUCCESS;
+    }
+
+    private function waitingForRetryMessage(): string
+    {
+        $message = 'The last update failed, nothing fetched until the retry interval has passed (use --force to try again now).';
+        return trim($message . ' ' . $this->statusProvider->getLastErrorMessage());
     }
 }

@@ -24,7 +24,10 @@ Run it regularly, e.g. every hour, with the scheduler task
 is outdated, so running it more often than the refresh intervals doesn't send
 more requests.
 
-If the API can't be reached, the command fails with exit code 1.
+If the API can't be reached, the command fails with exit code 1. It also fails
+without sending requests until the :confval:`retryInterval <retry-interval>` has
+passed, so the scheduler task stays marked as failed until an update succeeds.
+The scheduler module shows the error message.
 
 ..  _updating-requests:
 
@@ -82,6 +85,20 @@ Run the command manually, which also shows the error if the request fails:
 
     vendor/bin/typo3 update-status:update --force
 
+..  _updating-outdated:
+
+The backend shows "Update status unknown"
+-----------------------------------------
+
+The data was last fetched :ref:`more than two days ago <status-up-to-date>`:
+
+*   The command doesn't run regularly, e.g. because it was only run manually
+    after the installation. Set up the scheduler task or cron job, see
+    :ref:`updating-command`.
+*   The requests fail, see :ref:`updating-errors`. The scheduler task is marked
+    as failed, and the :ref:`status report <notification-report>` shows the
+    error.
+
 ..  _updating-errors:
 
 The API can't be reached
@@ -90,6 +107,10 @@ The API can't be reached
 The stored data stays in use, and the next attempt follows after the
 :confval:`retryInterval <retry-interval>`. As long as no data is stored, it
 follows after 5 minutes. Errors are written to the TYPO3 log.
+
+The scheduler task is marked as failed until an update succeeds. The backend
+only shows a warning after two days, as get.typo3.org is sometimes slow for a
+short time.
 
 Possible causes:
 
@@ -106,9 +127,6 @@ If only the request for the latest release fails, administrators see
 An answer without a latest release for a major version whose latest release is
 already stored counts as an error, too, as a major version doesn't lose its
 releases. The stored release stays in use.
-
-If the last successful check is :ref:`too long ago <status-up-to-date>`, the
-backend shows "Update status unknown" instead of "Version up to date".
 
 ..  _updating-privacy:
 

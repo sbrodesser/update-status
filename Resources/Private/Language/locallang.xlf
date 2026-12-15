@@ -46,6 +46,9 @@
 			<trans-unit id="report.support.ended" resname="report.support.ended">
 				<source>Ended</source>
 			</trans-unit>
+			<trans-unit id="report.update.timeout" resname="report.update.timeout">
+				<source>The httpTimeout in the extension configuration is %d seconds, a higher value may help.</source>
+			</trans-unit>
 			<trans-unit id="dropdown.latestRelease" resname="dropdown.latestRelease">
 				<source>Latest version</source>
 			</trans-unit>

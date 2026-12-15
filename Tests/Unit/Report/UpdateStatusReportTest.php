@@ -64,26 +64,64 @@ final class UpdateStatusReportTest extends UnitTestCase
         self::assertSame([], $this->createSubject($this->createStatus($installedVersion, null))->getStatus());
     }
 
-    #[Test]
-    public function outdatedDataIsReported(): void
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function outdatedDataDataProvider(): iterable
     {
-        $status = $this->createStatus('14.3.12', null, new \DateTimeImmutable('2026-11-01'));
+        yield 'no error' => ['14.3.12', '', 'report.outdatedData.message'];
+        yield 'update available' => ['14.3.11', '', 'report.outdatedData.message'];
+        yield 'error' => ['14.3.12', 'HTTP 500 <b>', 'HTTP 500 &lt;b&gt;'];
+        yield 'timeout' => ['14.3.12', 'cURL error 28: timeout', 'cURL error 28: timeout report.update.timeout 3'];
+    }
 
-        $statuses = $this->createSubject($status)->getStatus();
+    #[Test]
+    #[DataProvider('outdatedDataDataProvider')]
+    public function outdatedDataIsReportedWithTheReason(string $installedVersion, string $lastErrorMessage, string $expectedReason): void
+    {
+        $status = $this->createStatus($installedVersion, null, new \DateTimeImmutable('2026-11-01'));
+        $settings = new ExtensionSettings(httpTimeout: 3);
+
+        $statuses = $this->createSubject($status, settings: $settings, lastErrorMessage: $lastErrorMessage)->getStatus();
 
         self::assertSame(['updateStatusRelease'], array_keys($statuses));
         self::assertSame('dropdown.latestRelease', $statuses['updateStatusRelease']->getTitle());
         self::assertSame(ContextualFeedbackSeverity::WARNING, $statuses['updateStatusRelease']->getSeverity());
         self::assertSame('report.release.unknown 01.11.2026', $statuses['updateStatusRelease']->getValue());
-        self::assertSame('status.unknown 01.11.2026 report.outdatedData.message', $statuses['updateStatusRelease']->getMessage());
+        self::assertSame('status.unknown 01.11.2026 ' . $expectedReason, $statuses['updateStatusRelease']->getMessage());
+    }
+
+    /**
+     * The scheduler task shows it already, and a warning would trigger an email for each short failure.
+     */
+    #[Test]
+    public function errorIsNotReportedWhileDataIsNotOutdated(): void
+    {
+        self::assertSame([], $this->createSubject($this->createStatus('14.3.12', null), lastErrorMessage: 'HTTP 500')->getStatus());
     }
 
     #[Test]
-    public function nothingIsReportedForAnUnknownLatestRelease(): void
+    public function missingDataIsReportedWithTheLastError(): void
     {
-        $status = new InstalledVersionStatus('14.3.12', '14', null, null, null);
+        $statuses = $this->createSubject(null, true, lastErrorMessage: 'HTTP 500')->getStatus();
 
-        self::assertSame([], $this->createSubject($status)->getStatus());
+        self::assertSame('status.noData HTTP 500', $statuses['updateStatusData']->getMessage());
+    }
+
+    /**
+     * The support periods are stored, but fetching the releases failed. The age of missing releases is meaningless.
+     */
+    #[Test]
+    public function missingLatestReleaseIsReportedAsWarning(): void
+    {
+        $status = new InstalledVersionStatus('14.3.12', '14', null, null, null, outdatedCheckAt: new \DateTimeImmutable('@0'));
+
+        $statuses = $this->createSubject($status, lastErrorMessage: 'HTTP 500')->getStatus();
+
+        self::assertSame(['updateStatusData'], array_keys($statuses));
+        self::assertSame(ContextualFeedbackSeverity::WARNING, $statuses['updateStatusData']->getSeverity());
+        self::assertSame('report.noData.value', $statuses['updateStatusData']->getValue());
+        self::assertSame('status.releaseUnknown HTTP 500', $statuses['updateStatusData']->getMessage());
     }
 
     /**
@@ -234,6 +272,7 @@ final class UpdateStatusReportTest extends UnitTestCase
         ?InstalledVersionStatus $status,
         bool $isAwaitingFirstUpdate = false,
         ExtensionSettings $settings = new ExtensionSettings(),
+        string $lastErrorMessage = '',
     ): UpdateStatusReport {
         $labelService = self::createStub(LabelService::class);
         $labelService->method('formatDate')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m.Y'));
@@ -248,6 +287,7 @@ final class UpdateStatusReportTest extends UnitTestCase
         $statusProvider = self::createStub(StatusProvider::class);
         $statusProvider->method('getInstalledVersionStatus')->willReturn($status);
         $statusProvider->method('isAwaitingFirstUpdate')->willReturn($isAwaitingFirstUpdate);
+        $statusProvider->method('getLastErrorMessage')->willReturn($lastErrorMessage);
 
         return new UpdateStatusReport($settings, $statusProvider, new StatusTexts($settings, $labelService), $labelService);
     }

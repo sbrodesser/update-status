@@ -13,7 +13,7 @@ namespace Sbrodesser\UpdateStatus\Report;
 
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
 use Sbrodesser\UpdateStatus\Domain\Dto\InstalledVersionStatus;
-use Sbrodesser\UpdateStatus\Domain\Dto\ReleaseState;
+use Sbrodesser\UpdateStatus\Domain\Dto\Release;
 use Sbrodesser\UpdateStatus\Domain\Dto\SupportState;
 use Sbrodesser\UpdateStatus\Service\LabelService;
 use Sbrodesser\UpdateStatus\Service\StatusProvider;
@@ -32,6 +32,8 @@ use TYPO3\CMS\Reports\StatusProviderInterface;
  */
 final readonly class UpdateStatusReport implements StatusProviderInterface
 {
+    private const TIMEOUT_ERROR = 'cURL error 28:';
+
     public function __construct(
         private ExtensionSettings $settings,
         private StatusProvider $statusProvider,
@@ -52,12 +54,15 @@ final readonly class UpdateStatusReport implements StatusProviderInterface
     {
         $status = $this->statusProvider->getInstalledVersionStatus();
         if (!$status instanceof InstalledVersionStatus) {
-            return $this->statusProvider->isAwaitingFirstUpdate() ? ['updateStatusData' => $this->missingDataStatus()] : [];
+            return $this->statusProvider->isAwaitingFirstUpdate()
+                ? ['updateStatusData' => $this->missingDataStatus($this->texts->noDataText())]
+                : [];
         }
         $statuses = [];
-        $releaseStatus = $this->releaseStatus($status);
-        if ($releaseStatus instanceof Status) {
-            $statuses['updateStatusRelease'] = $releaseStatus;
+        if (!$status->latestRelease instanceof Release) {
+            $statuses['updateStatusData'] = $this->missingDataStatus($this->texts->releaseUnknownText());
+        } elseif ($status->outdatedCheckAt instanceof \DateTimeImmutable) {
+            $statuses['updateStatusRelease'] = $this->outdatedDataStatus($status, $status->outdatedCheckAt);
         }
         $supportStatus = $this->supportStatus($status);
         if ($supportStatus instanceof Status) {
@@ -66,37 +71,46 @@ final readonly class UpdateStatusReport implements StatusProviderInterface
         return $statuses;
     }
 
-    private function missingDataStatus(): Status
+    private function missingDataStatus(string $text): Status
     {
         return new Status(
             $this->labelService->format('dropdown.latestRelease'),
             $this->labelService->format('report.noData.value'),
-            $this->message('', $this->texts->noDataText()),
+            $this->message('', $text, ...$this->lastErrorSentences()),
             ContextualFeedbackSeverity::WARNING,
         );
     }
 
     /**
-     * Only outdated data: the status report of EXT:install checks the latest release itself.
+     * Only the age of the data: the status report of EXT:install checks the latest release itself.
      */
-    private function releaseStatus(InstalledVersionStatus $status): ?Status
+    private function outdatedDataStatus(InstalledVersionStatus $status, \DateTimeImmutable $lastCheckAt): Status
     {
-        if ($status->releaseState() !== ReleaseState::Unverified) {
-            return null;
+        $value = $this->labelService->format('report.release.unknown', argument: $this->labelService->formatDate($lastCheckAt));
+        $reason = $this->lastErrorSentences();
+        if ($reason === []) {
+            $reason = [$this->labelService->format('report.outdatedData.message')];
         }
-        return $this->unverifiedReleaseStatus($this->labelService->format('dropdown.latestRelease'), $status);
+        return new Status(
+            $this->labelService->format('dropdown.latestRelease'),
+            $value,
+            $this->message($value, $this->texts->unknownText($status), ...$reason),
+            ContextualFeedbackSeverity::WARNING,
+        );
     }
 
-    private function unverifiedReleaseStatus(string $title, InstalledVersionStatus $status): Status
+    /**
+     * @return list<string>
+     */
+    private function lastErrorSentences(): array
     {
-        $lastCheck = $status->outdatedCheckAt instanceof \DateTimeImmutable ? $this->labelService->formatDate($status->outdatedCheckAt) : '';
-        $value = $this->labelService->format('report.release.unknown', argument: $lastCheck);
-        $message = $this->message(
-            $value,
-            $this->texts->unknownText($status),
-            $this->labelService->format('report.outdatedData.message'),
-        );
-        return new Status($title, $value, $message, ContextualFeedbackSeverity::WARNING);
+        $errorMessage = $this->statusProvider->getLastErrorMessage();
+        if ($errorMessage === '') {
+            return [];
+        }
+        return str_contains($errorMessage, self::TIMEOUT_ERROR)
+            ? [$errorMessage, $this->labelService->format('report.update.timeout', argument: $this->settings->httpTimeout)]
+            : [$errorMessage];
     }
 
     private function supportStatus(InstalledVersionStatus $status): ?Status

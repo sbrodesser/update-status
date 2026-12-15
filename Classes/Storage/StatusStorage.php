@@ -29,6 +29,7 @@ readonly class StatusStorage
     private const INCLUDES_SUPPORTED_VERSIONS = 'includesSupportedVersions';
     private const INSTALLED_RELEASE = 'installedRelease';
     private const LAST_ERROR_AT = 'lastErrorAt';
+    private const LAST_ERROR_MESSAGE = 'lastErrorMessage';
     private const SECURITY_RELEASE_CHECK = 'securityReleaseCheck';
 
     public function __construct(
@@ -164,6 +165,22 @@ readonly class StatusStorage
         }
     }
 
+    /**
+     * Stores the attempt as failed until clearError() is called, so errors that can't be caught (e.g. the memory
+     * limit) count as well.
+     */
+    public function startAttempt(int $timestamp): void
+    {
+        $this->setLastErrorAt($timestamp);
+        $this->setLastErrorMessage('');
+    }
+
+    public function clearError(): void
+    {
+        $this->setLastErrorAt(0);
+        $this->setLastErrorMessage('');
+    }
+
     public function setLastErrorAt(int $timestamp): void
     {
         $this->set(self::LAST_ERROR_AT, $timestamp);
@@ -172,6 +189,17 @@ readonly class StatusStorage
     public function getLastErrorAt(): int
     {
         return $this->getInt(self::LAST_ERROR_AT);
+    }
+
+    public function setLastErrorMessage(string $message): void
+    {
+        $this->set(self::LAST_ERROR_MESSAGE, $message);
+    }
+
+    public function getLastErrorMessage(): string
+    {
+        $message = $this->registry->get(self::REGISTRY_NAMESPACE, self::LAST_ERROR_MESSAGE);
+        return is_string($message) ? $message : '';
     }
 
     /**

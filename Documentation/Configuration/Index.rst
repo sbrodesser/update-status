@@ -139,8 +139,8 @@ requests, set it in :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`.
 
     Seconds after which the latest releases are outdated. Default: one day,
     minimum: one hour (3600), maximum: one week (604800). The status is shown
-    as unknown if no data was fetched for twice this interval, at least for a
-    week.
+    as unknown if no data was fetched for twice this interval, at least for two
+    days.
 
 ..  confval:: majorRefreshInterval
     :name: major-refresh-interval

@@ -224,6 +224,42 @@ final class UpdateServiceTest extends UnitTestCase
         self::assertSame(UpdateResult::WaitingForRetry, $subject->update());
     }
 
+    #[Test]
+    public function failedUpdateStoresTheErrorUntilAnUpdateSucceeds(): void
+    {
+        $this->storeCurrentData('14.3.12', releaseAge: 86400);
+        $error = new ApiException("cURL error 28:\n" . str_repeat('ä', 600), 1);
+        $this->apiClient->method('fetchLatestRelease')->willThrowException($error);
+
+        try {
+            $this->createSubject('14.3.12')->update();
+            self::fail('ApiException expected');
+        } catch (ApiException) {
+        }
+
+        self::assertSame('cURL error 28: ' . str_repeat('ä', 485), $this->storage->getLastErrorMessage());
+
+        $this->apiClient = self::createStub(Typo3ApiClient::class);
+        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.12'));
+        self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.12')->update(true));
+        self::assertSame(0, $this->storage->getLastErrorAt());
+        self::assertSame('', $this->storage->getLastErrorMessage());
+    }
+
+    /**
+     * e.g. after a failed update with --force
+     */
+    #[Test]
+    public function storedErrorIsRemovedWhileDataIsCurrent(): void
+    {
+        $this->storeCurrentData('14.3.12');
+        $this->storage->startAttempt(strtotime(self::NOW) - 60);
+
+        self::assertSame(UpdateResult::Current, $this->createSubject('14.3.12')->update());
+        self::assertSame(0, $this->storage->getLastErrorAt());
+    }
+
     /**
      * @return iterable<string, array{bool, int, UpdateResult}>
      */
@@ -526,19 +562,28 @@ final class UpdateServiceTest extends UnitTestCase
     }
 
     #[Test]
-    public function lockErrorWaitsForRetryInterval(): void
+    public function lockErrorSendsNoRequests(): void
     {
-        $lockFactory = $this->createMock(LockFactory::class);
-        $lockFactory->expects($this->once())->method('createLocker')->willThrowException(new LockCreateException('No lock', 1796299206));
-        $subject = $this->createSubject('14.3.12', $lockFactory);
+        $lockFactory = self::createStub(LockFactory::class);
+        $lockFactory->method('createLocker')->willThrowException(new LockCreateException('No lock', 1796299206));
+        $apiClient = $this->mockApiClient();
+        $apiClient->expects($this->never())->method('fetchMajorVersions');
+        $this->expectException(LockCreateException::class);
 
-        try {
-            $subject->update();
-            self::fail('LockCreateException expected');
-        } catch (LockCreateException) {
-        }
+        $this->createSubject('14.3.12', $lockFactory)->update();
+    }
 
-        self::assertSame(UpdateResult::WaitingForRetry, $subject->update());
+    #[Test]
+    public function lockIsReleasedWhileWaitingForRetry(): void
+    {
+        $this->storage->startAttempt(strtotime(self::NOW));
+        $locker = $this->createMock(LockingStrategyInterface::class);
+        $locker->method('acquire')->willReturn(true);
+        $locker->expects($this->once())->method('release');
+        $lockFactory = self::createStub(LockFactory::class);
+        $lockFactory->method('createLocker')->willReturn($locker);
+
+        self::assertSame(UpdateResult::WaitingForRetry, $this->createSubject('14.3.12', $lockFactory)->update());
     }
 
     /**
@@ -554,6 +599,8 @@ final class UpdateServiceTest extends UnitTestCase
     #[DataProvider('occupiedLockDataProvider')]
     public function nothingIsFetchedWhileAnotherProcessUpdates(bool $throwsException): void
     {
+        // set by the other process, which is running and has not failed
+        $this->storage->startAttempt(strtotime(self::NOW) - 5);
         $locker = $this->createMock(LockingStrategyInterface::class);
         $acquire = $locker->expects($this->once())->method('acquire');
         if ($throwsException) {
@@ -569,6 +616,7 @@ final class UpdateServiceTest extends UnitTestCase
         $apiClient->expects($this->never())->method('fetchLatestRelease');
 
         self::assertSame(UpdateResult::Locked, $this->createSubject('14.3.12', $lockFactory)->update());
+        self::assertSame(strtotime(self::NOW) - 5, $this->storage->getLastErrorAt());
     }
 
     #[Test]

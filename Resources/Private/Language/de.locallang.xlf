@@ -60,6 +60,10 @@
 				<source>Ended</source>
 				<target>Beendet</target>
 			</trans-unit>
+			<trans-unit id="report.update.timeout" resname="report.update.timeout">
+				<source>The httpTimeout in the extension configuration is %d seconds, a higher value may help.</source>
+				<target>In der Extension-Konfiguration sind %d Sekunden als httpTimeout eingestellt, ein höherer Wert kann helfen.</target>
+			</trans-unit>
 			<trans-unit id="dropdown.latestRelease" resname="dropdown.latestRelease">
 				<source>Latest version</source>
 				<target>Neueste Version</target>

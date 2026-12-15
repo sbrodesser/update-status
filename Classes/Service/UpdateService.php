@@ -41,6 +41,7 @@ readonly class UpdateService
      */
     private const MAX_MAJOR_VERSIONS_IN_RESPONSE = 100;
     private const RETRY_INTERVAL_WITHOUT_DATA = 300;
+    private const MAX_ERROR_MESSAGE_LENGTH = 500;
 
     public function __construct(
         private Typo3ApiClient $apiClient,
@@ -64,14 +65,14 @@ readonly class UpdateService
         $now = $this->now();
         $updateMajorVersions = $force || $this->isMajorVersionDataStale($now);
         if (!$updateMajorVersions && !$this->isReleaseDataStale($now)) {
+            // e.g. after a failed update with --force
+            if ($this->storage->getLastErrorAt() > 0) {
+                $this->storage->clearError();
+            }
             return UpdateResult::Current;
         }
-        if (!$force && $this->isWaitingForRetry($now)) {
-            return UpdateResult::WaitingForRetry;
-        }
 
-        // Set in advance, so errors that can't be caught here (e.g. the memory limit) wait for the retry interval as well
-        $this->storage->setLastErrorAt($now->getTimestamp());
+        // Acquired before checking the retry interval, as a running update is stored as failed until it succeeds
         $locker = $this->acquireLock();
         if (!$locker instanceof LockingStrategyInterface) {
             return UpdateResult::Locked;
@@ -81,12 +82,17 @@ readonly class UpdateService
         $majorVersionsChanged = false;
         $releasesChanged = false;
         try {
+            if (!$force && $this->isWaitingForRetry($now)) {
+                return UpdateResult::WaitingForRetry;
+            }
+            $this->storage->startAttempt($now->getTimestamp());
             $majorVersionsChanged = $updateMajorVersions && $this->fetchMajorVersions($now);
             $releasesChanged = $this->fetchLatestReleases($now, $startedAt);
             $releasesChanged = $this->fetchLatestSecurityRelease($startedAt) || $releasesChanged;
-            $this->storage->setLastErrorAt(0);
+            $this->storage->clearError();
             return UpdateResult::Updated;
         } catch (ApiException $exception) {
+            $this->storage->setLastErrorMessage($this->shortenErrorMessage($exception->getMessage()));
             $logContext = ['message' => $exception->getMessage(), 'exception' => $exception];
             $this->logger->warning('Updating TYPO3 release data failed: {message}', $logContext);
             throw $exception;
@@ -97,6 +103,15 @@ readonly class UpdateService
                 $this->cacheManager->flushCachesInGroupByTag('pages', VersionService::CACHE_TAG);
             }
         }
+    }
+
+    /**
+     * The message can contain parts of the response. It is shown in the status report and sent in its plain text email.
+     */
+    private function shortenErrorMessage(string $message): string
+    {
+        $message = (string)preg_replace('/\p{Cc}+/u', ' ', mb_scrub($message, 'UTF-8'));
+        return mb_substr($message, 0, self::MAX_ERROR_MESSAGE_LENGTH, 'UTF-8');
     }
 
     /**

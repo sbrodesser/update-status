@@ -26,7 +26,7 @@ use TYPO3\CMS\Core\Information\Typo3Version;
  */
 readonly class StatusProvider
 {
-    private const MAX_DATA_AGE = 7 * 86400;
+    private const MAX_DATA_AGE = 2 * 86400;
 
     public function __construct(
         private StatusStorage $storage,
@@ -115,6 +115,14 @@ readonly class StatusProvider
         }
         $majorVersionKey = $this->calculator->majorKey($installedVersion);
         return $this->storage->getMajorVersions() === [] && !$this->storage->getLatestRelease($majorVersionKey) instanceof Release;
+    }
+
+    /**
+     * Empty if the last update succeeded or its error is unknown, e.g. because the process was terminated.
+     */
+    public function getLastErrorMessage(): string
+    {
+        return $this->storage->getLastErrorMessage();
     }
 
     /**

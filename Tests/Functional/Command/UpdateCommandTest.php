@@ -60,13 +60,17 @@ final class UpdateCommandTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function missingDataIsNotReportedAsCurrentWhileWaitingForRetry(): void
+    public function commandFailsWithTheLastErrorWhileWaitingForRetry(): void
     {
-        $this->get(StatusStorage::class)->setLastErrorAt(time());
+        $storage = $this->get(StatusStorage::class);
+        $storage->startAttempt(time());
+        $storage->setLastErrorMessage('Request timed out');
         $commandTester = new CommandTester($this->get(CommandRegistry::class)->get('update-status:update'));
 
-        self::assertSame(Command::SUCCESS, $commandTester->execute([]));
-        self::assertStringContainsString('The last update failed or is still running', $commandTester->getDisplay());
-        self::assertStringNotContainsString('is current', $commandTester->getDisplay());
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionCode(Command::FAILURE);
+        $this->expectExceptionMessageMatches('/^The last update failed.* Request timed out$/');
+
+        $commandTester->execute([]);
     }
 }

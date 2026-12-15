@@ -37,10 +37,10 @@ well until the first ELTS version is released. In the ELTS period, the
 extension can't tell for sure whether the installation receives ELTS releases
 or not. Therefore an available update is always shown, regardless of its type.
 
-If the last successful check is more than a week old, the backend shows "Update
-status unknown" instead. With a
-:confval:`releaseRefreshInterval <release-refresh-interval>` of more than half a
-week, this happens after two intervals. See :ref:`updating-errors` for the
+If the data was last fetched more than two days ago, the backend shows "Update
+status unknown" instead, whether the command doesn't run or the requests fail.
+With a :confval:`releaseRefreshInterval <release-refresh-interval>` of more than
+a day, this happens after two intervals. See :ref:`updating-outdated` for the
 causes.
 
 ..  _status-security-updates:

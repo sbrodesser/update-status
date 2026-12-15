@@ -58,7 +58,6 @@ final class UpdateCommandTest extends UnitTestCase
     {
         yield 'new data' => [UpdateResult::Updated, 'Release data updated.'];
         yield 'current data' => [UpdateResult::Current, 'Release data is current'];
-        yield 'waiting for retry' => [UpdateResult::WaitingForRetry, 'The last update failed or is still running'];
         yield 'locked' => [UpdateResult::Locked, 'Another process is already updating'];
     }
 
@@ -122,15 +121,45 @@ final class UpdateCommandTest extends UnitTestCase
         $status = new InstalledVersionStatus('13.4.29', '13', null, null, 400);
         $commandTester = $this->createCommandTester($updateService, $status);
 
-        self::assertSame(Command::FAILURE, $commandTester->execute([]));
-        self::assertStringContainsString('Request timed out', $commandTester->getDisplay());
-        self::assertStringNotContainsString('Installed version', $commandTester->getDisplay());
+        $this->expectExceptionObject(new \RuntimeException('Request timed out', Command::FAILURE));
+
+        $commandTester->execute([]);
     }
 
-    private function createCommandTester(UpdateService $updateService, ?InstalledVersionStatus $status): CommandTester
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function waitingForRetryDataProvider(): iterable
     {
+        $message = 'The last update failed, nothing fetched until the retry interval has passed (use --force to try again now).';
+        yield 'known error' => ['Request timed out', $message . ' Request timed out'];
+        yield 'unknown error' => ['', $message];
+    }
+
+    /**
+     * The scheduler only shows the last run, so a success would hide the failed update.
+     */
+    #[Test]
+    #[DataProvider('waitingForRetryDataProvider')]
+    public function waitingForRetryFailsWithTheLastError(string $lastErrorMessage, string $expectedMessage): void
+    {
+        $updateService = self::createStub(UpdateService::class);
+        $updateService->method('update')->willReturn(UpdateResult::WaitingForRetry);
+        $commandTester = $this->createCommandTester($updateService, null, $lastErrorMessage);
+
+        $this->expectExceptionObject(new \RuntimeException($expectedMessage, Command::FAILURE));
+
+        $commandTester->execute([]);
+    }
+
+    private function createCommandTester(
+        UpdateService $updateService,
+        ?InstalledVersionStatus $status,
+        string $lastErrorMessage = '',
+    ): CommandTester {
         $statusProvider = self::createStub(StatusProvider::class);
         $statusProvider->method('getInstalledVersionStatus')->willReturn($status);
+        $statusProvider->method('getLastErrorMessage')->willReturn($lastErrorMessage);
         return new CommandTester(new UpdateCommand($updateService, $statusProvider));
     }
 }

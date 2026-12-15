@@ -203,23 +203,39 @@ final class StatusProviderTest extends UnitTestCase
      */
     public static function ageDataProvider(): iterable
     {
-        yield 'exactly 7 days' => [7 * 86400, 86400, false];
-        yield 'more than 7 days' => [7 * 86400 + 1, 86400, true];
+        yield 'exactly 2 days' => [2 * 86400, 86400, false];
+        yield 'more than 2 days' => [2 * 86400 + 1, 86400, true];
+        yield 'short refresh interval' => [2 * 86400, 3600, false];
         yield 'twice the refresh interval' => [10 * 86400, 5 * 86400, false];
         yield 'more than twice the refresh interval' => [10 * 86400 + 1, 5 * 86400, true];
     }
 
+    /**
+     * The reason is irrelevant: the command doesn't run or the requests fail.
+     */
     #[Test]
     #[DataProvider('ageDataProvider')]
     public function outdatedDataIsMarked(int $age, int $refreshInterval, bool $expected): void
     {
-        $fetchedAt = (new \DateTimeImmutable('2026-11-30 12:00:00', new \DateTimeZone('Europe/Berlin')))->getTimestamp() - $age;
+        $now = (new \DateTimeImmutable('2026-11-30 12:00:00', new \DateTimeZone('Europe/Berlin')))->getTimestamp();
+        $fetchedAt = $now - $age;
         $this->storeReleases('13.4.40', $fetchedAt);
-        $settings = new ExtensionSettings(releaseRefreshInterval: $refreshInterval);
+        $subject = $this->createSubject('13.4.40', new ExtensionSettings(releaseRefreshInterval: $refreshInterval));
 
-        $status = $this->createSubject('13.4.40', $settings)->getInstalledVersionStatus();
+        $outdatedCheckAt = $subject->getInstalledVersionStatus()?->outdatedCheckAt;
+        $this->storage->startAttempt($now);
+        $outdatedCheckAtAfterError = $subject->getInstalledVersionStatus()?->outdatedCheckAt;
 
-        self::assertSame($expected ? $fetchedAt : null, $status?->outdatedCheckAt?->getTimestamp());
+        self::assertSame($expected ? $fetchedAt : null, $outdatedCheckAt?->getTimestamp());
+        self::assertSame($outdatedCheckAt?->getTimestamp(), $outdatedCheckAtAfterError?->getTimestamp());
+    }
+
+    #[Test]
+    public function lastErrorMessageIsProvided(): void
+    {
+        $this->storage->setLastErrorMessage('timeout');
+
+        self::assertSame('timeout', $this->createSubject('13.4.40')->getLastErrorMessage());
     }
 
     /**
