@@ -65,7 +65,7 @@
 			},
 			"app-dir": ".Build",
 			"extension-key": "update_status",
-			"version": "0.11.1",
+			"version": "0.11.2",
 			"web-dir": ".Build/public"
 		}
 	}
