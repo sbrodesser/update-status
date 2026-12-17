@@ -9,8 +9,10 @@
 
 Shows the latest TYPO3 update and the remaining support period for the installed TYPO3 version in the backend. Provides information about releases and support periods of TYPO3 major versions via a PHP API.
 
-> [!NOTE]
-> This extension is in beta. How it determines updates, security releases and support periods has not been reviewed by a member of the TYPO3 Core or Security Team yet. Feedback is welcome in the [issue tracker](https://github.com/sbrodesser/update-status/issues).
+> [!IMPORTANT]
+> **No replacement for the security bulletins:** This extension is a reminder, not a security alert. It can take a day or longer until it shows a new security release, and it doesn't report vulnerabilities in third-party extensions at all. Subscribe to the [TYPO3 Security Bulletins](https://typo3.org/community/teams/security) and act on them right away.
+>
+> **Beta:** How the extension determines updates, security releases and support periods has not been reviewed by a member of the TYPO3 Core or Security Team yet. Feedback is welcome in the [issue tracker](https://github.com/sbrodesser/update-status/issues).
 
 ## Why?
 

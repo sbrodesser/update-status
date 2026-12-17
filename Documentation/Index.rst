@@ -21,11 +21,18 @@ Update Status
 
 ----
 
-..  note::
-    This extension is in beta. How it determines updates, security releases
-    and support periods has not been reviewed by a member of the TYPO3 Core
-    or Security Team yet. Feedback is welcome in the
-    `issue tracker <https://github.com/sbrodesser/update-status/issues>`__.
+..  important::
+    **No replacement for the security bulletins:** This extension is a
+    reminder, not a security alert. It can take a day or longer until it shows
+    a new security release, and it doesn't report vulnerabilities in
+    third-party extensions at all. Subscribe to the `TYPO3 Security Bulletins
+    <https://typo3.org/community/teams/security>`__ and act on them right away.
+    :ref:`Details <status-delay>`
+
+    **Beta:** How the extension determines updates, security releases and
+    support periods has not been reviewed by a member of the TYPO3 Core or
+    Security Team yet. Feedback is welcome in the `issue tracker
+    <https://github.com/sbrodesser/update-status/issues>`__.
 
 Updates are important, but they can be easily forgotten (or ignored): a site
 keeps working without them, and only the status report of the core

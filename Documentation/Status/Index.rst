@@ -45,6 +45,31 @@ With a :confval:`releaseRefreshInterval <release-refresh-interval>` of more than
 a day, this happens after two intervals. See :ref:`updating-outdated` for the
 causes.
 
+..  _status-delay:
+
+Delay of new releases
+=====================
+
+The status is as old as the last successful request. If a release is published
+after that, the backend keeps showing "Version up to date" although an update,
+possibly with security fixes, is available:
+
+*   **Normally** for up to a day, plus the time until the next run of the
+    command.
+*   **If the requests fail or the command doesn't run,** for up to two days.
+    After that, "Update status unknown" is shown.
+*   **With a** :confval:`releaseRefreshInterval <release-refresh-interval>` **of
+    more than a day,** for up to twice this interval.
+
+For a severe vulnerability, this can be too long. A shorter interval reduces the
+delay to one or two hours, but someone still has to open the backend to see the
+update. The extension also only checks the TYPO3 core, not the installed
+extensions.
+
+So it doesn't replace the `TYPO3 Security Bulletins
+<https://typo3.org/community/teams/security>`__, which cover the core and
+extensions. Subscribe to them and act on them right away.
+
 ..  _status-security-updates:
 
 Security updates

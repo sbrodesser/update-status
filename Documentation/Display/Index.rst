@@ -30,7 +30,8 @@ Update status
                 :alt: Green icon: Version up to date
                 :width: 141px
         -   The latest release is installed and the version has regular
-            support. :ref:`Details <status-up-to-date>`
+            support. :ref:`Details <status-up-to-date>`. New releases appear
+            :ref:`with a delay <status-delay>`.
     *   -   ..  image:: /Images/StateOutdated.png
                 :alt: Red icon: Update 14.3.13 available
                 :width: 182px
