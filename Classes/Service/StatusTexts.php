@@ -37,17 +37,19 @@ readonly class StatusTexts
         return $this->labelService->format('status.releaseUnknown');
     }
 
-    /**
-     * Always with date and time: a release may have been published since the last request, and the backend header is
-     * only rendered when the backend is loaded, so "today" would be wrong in a tab that stays open overnight.
-     */
-    public function upToDateText(InstalledVersionStatus $status): string
+    public function upToDateText(): string
     {
-        $text = $this->labelService->format('status.upToDate', $this->settings->upToDateText);
-        if (!$status->releasesFetchedAt instanceof \DateTimeImmutable) {
-            return $text;
-        }
-        return $text . ' ' . $this->labelService->format('status.asOf', argument: $this->labelService->formatDateTime($status->releasesFetchedAt));
+        return $this->labelService->format('status.upToDate', $this->settings->upToDateText);
+    }
+
+    public function lastFetchText(InstalledVersionStatus $status): ?string
+    {
+        return $this->formatLastFetch('status.lastFetch', $status);
+    }
+
+    public function lastFetchTimeText(InstalledVersionStatus $status): ?string
+    {
+        return $this->formatLastFetch('status.lastFetchTime', $status);
     }
 
     public function outdatedText(InstalledVersionStatus $status): string
@@ -75,5 +77,20 @@ readonly class StatusTexts
     public function noSecuritySupportText(InstalledVersionStatus $status): string
     {
         return $this->labelService->format('status.noSecuritySupport', $this->settings->warningText, $status->majorVersionKey);
+    }
+
+    /**
+     * Always with the date: the backend header is only rendered when the backend is loaded, so "today" would be wrong
+     * in a tab that stays open overnight.
+     */
+    private function formatLastFetch(string $key, InstalledVersionStatus $status): ?string
+    {
+        if (!$status->releasesFetchedAt instanceof \DateTimeImmutable) {
+            return null;
+        }
+        return strtr($this->labelService->format($key), [
+            '%1$s' => $this->labelService->formatDate($status->releasesFetchedAt),
+            '%2$s' => $this->labelService->formatTime($status->releasesFetchedAt),
+        ]);
     }
 }

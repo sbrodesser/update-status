@@ -29,7 +29,13 @@ final class LabelServiceTest extends FunctionalTestCase
     public static function labelDataProvider(): iterable
     {
         yield 'up to date' => ['status.upToDate', null, 'Up to date', 'Aktuell'];
-        yield 'as of' => ['status.asOf', '24.12., 14:00', '(as of 24.12., 14:00)', '(Stand: 24.12., 14:00 Uhr)'];
+        yield 'last fetch' => [
+            'status.lastFetch',
+            null,
+            'Last successful check on %1$s at %2$s',
+            'Letzte erfolgreiche Abfrage am %1$s um %2$s Uhr',
+        ];
+        yield 'time of the last fetch' => ['status.lastFetchTime', null, '%1$s at %2$s', '%1$s um %2$s Uhr'];
         yield 'outdated' => ['status.outdated', '14.3.12', 'Update 14.3.12 available', 'Update 14.3.12 verfügbar'];
         yield 'unknown' => [
             'status.unknown',
@@ -111,17 +117,17 @@ final class LabelServiceTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function dateTimeIsFormattedWithLocaleOfBackendUser(): void
+    public function timeIsFormattedWithLocaleOfBackendUser(): void
     {
         $subject = $this->get(LabelService::class);
         $date = new \DateTimeImmutable('2026-12-04T14:05:00+01:00');
 
         unset($GLOBALS['LANG']);
         // depending on the ICU version, a narrow no-break space precedes "PM"
-        self::assertSame('Dec 4, 2:05 PM', str_replace("\u{202F}", ' ', $subject->formatDateTime($date)));
+        self::assertSame('2:05 PM', str_replace("\u{202F}", ' ', $subject->formatTime($date)));
 
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->create('de');
-        self::assertSame('04.12., 14:05', $subject->formatDateTime($date));
+        self::assertSame('14:05', $subject->formatTime($date));
     }
 
     #[Test]
@@ -144,6 +150,7 @@ final class LabelServiceTest extends FunctionalTestCase
     public static function labelReferenceDataProvider(): iterable
     {
         yield 'latest release' => ['dropdown.latestRelease', 'Latest version'];
+        yield 'last fetch' => ['dropdown.lastFetch', 'Last check'];
         yield 'security support' => ['dropdown.securitySupport', 'Support'];
     }
 

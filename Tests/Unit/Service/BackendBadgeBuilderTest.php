@@ -53,7 +53,17 @@ final class BackendBadgeBuilderTest extends UnitTestCase
     {
         $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($this->createStatus('14.3.12', 30));
 
-        self::assertSame([['text' => 'status.upToDate status.asOf 24.12. 14:00', 'state' => 'success']], $badges);
+        self::assertSame([['text' => 'status.upToDate', 'state' => 'success', 'tooltip' => 'status.lastFetch 24.12.2026 14:00']], $badges);
+    }
+
+    #[Test]
+    public function upToDateBadgeHasNoTooltipWithoutKnownTimeOfTheLastFetch(): void
+    {
+        $status = new InstalledVersionStatus('14.3.12', '14', new Release('14.3.12', new \DateTimeImmutable('2026-11-17')), null, 900);
+
+        $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($status);
+
+        self::assertSame([['text' => 'status.upToDate', 'state' => 'success']], $badges);
     }
 
     /**
@@ -157,13 +167,13 @@ final class BackendBadgeBuilderTest extends UnitTestCase
     {
         $labelService = self::createStub(LabelService::class);
         $labelService->method('formatDate')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m.Y'));
-        $labelService->method('formatDateTime')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m. H:i'));
+        $labelService->method('formatTime')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('H:i'));
         $labelService->method('format')->willReturnCallback(
             static function (string $key, string $configuredText = '', string|int|null $argument = null): string {
                 if ($configuredText !== '') {
                     return sprintf($configuredText, $argument);
                 }
-                return trim($key . ' ' . $argument);
+                return $key === 'status.lastFetch' ? $key . ' %1$s %2$s' : trim($key . ' ' . $argument);
             }
         );
         return new BackendBadgeBuilder($settings, new StatusTexts($settings, $labelService));

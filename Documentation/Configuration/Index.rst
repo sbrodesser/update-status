@@ -82,8 +82,9 @@ interpreted. Texts with more than 200 characters are ignored.
     :type: string
     :default: (empty)
 
-    Replaces "Up to date". The time of the last request, e.g. "(as of Dec 24,
-    2:00 PM)", is always added.
+    Replaces "Up to date". The time of the last successful request is always
+    shown as well: in the header as a :ref:`tooltip <display-last-check>`, in
+    the dropdown as a separate entry.
 
 ..  confval:: outdatedText
     :name: outdated-text

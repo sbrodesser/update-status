@@ -7,8 +7,11 @@
 			<trans-unit id="status.upToDate" resname="status.upToDate">
 				<source>Up to date</source>
 			</trans-unit>
-			<trans-unit id="status.asOf" resname="status.asOf">
-				<source>(as of %s)</source>
+			<trans-unit id="status.lastFetchTime" resname="status.lastFetchTime">
+				<source>%1$s at %2$s</source>
+			</trans-unit>
+			<trans-unit id="status.lastFetch" resname="status.lastFetch">
+				<source>Last successful check on %1$s at %2$s</source>
 			</trans-unit>
 			<trans-unit id="status.outdated" resname="status.outdated">
 				<source>Update %s available</source>
@@ -54,6 +57,9 @@
 			</trans-unit>
 			<trans-unit id="dropdown.latestRelease" resname="dropdown.latestRelease">
 				<source>Latest version</source>
+			</trans-unit>
+			<trans-unit id="dropdown.lastFetch" resname="dropdown.lastFetch">
+				<source>Last check</source>
 			</trans-unit>
 			<trans-unit id="dropdown.securitySupport" resname="dropdown.securitySupport">
 				<source>Support</source>

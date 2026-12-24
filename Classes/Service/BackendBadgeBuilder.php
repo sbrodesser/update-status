@@ -38,7 +38,7 @@ readonly class BackendBadgeBuilder
      * Without regular support, "up to date" is left out: it would play down the warning, and in the ELTS period it is
      * unknown whether the installation receives ELTS releases.
      *
-     * @return list<array{text: string, state: string}>
+     * @return list<array{text: string, state: string, tooltip?: string}>
      */
     public function build(InstalledVersionStatus $status): array
     {
@@ -71,17 +71,29 @@ readonly class BackendBadgeBuilder
     }
 
     /**
-     * @return array{text: string, state: string}|null
+     * @return array{text: string, state: string, tooltip?: string}|null
      */
     private function releaseBadge(InstalledVersionStatus $status): ?array
     {
         return match ($status->releaseState()) {
             ReleaseState::Unverified => ['text' => $this->texts->unknownText($status), 'state' => self::STATE_WARNING],
-            ReleaseState::UpToDate => ['text' => $this->texts->upToDateText($status), 'state' => self::STATE_SUCCESS],
+            ReleaseState::UpToDate => $this->upToDateBadge($status),
             ReleaseState::Outdated => ['text' => $this->texts->outdatedText($status), 'state' => self::STATE_DANGER],
             ReleaseState::OutdatedWithoutSecurityFixes => ['text' => $this->texts->outdatedText($status), 'state' => self::STATE_WARNING],
             ReleaseState::Unknown, ReleaseState::UpToDateWithoutSupport => null,
         };
+    }
+
+    /**
+     * The time is only in the tooltip, as there is little space in the header.
+     *
+     * @return array{text: string, state: string, tooltip?: string}
+     */
+    private function upToDateBadge(InstalledVersionStatus $status): array
+    {
+        $badge = ['text' => $this->texts->upToDateText(), 'state' => self::STATE_SUCCESS];
+        $tooltip = $this->texts->lastFetchText($status);
+        return $tooltip === null ? $badge : $badge + ['tooltip' => $tooltip];
     }
 
     /**

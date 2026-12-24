@@ -27,12 +27,11 @@ Update status
     *   -   Display
         -   Meaning
     *   -   ..  image:: /Images/StateUpToDate.png
-                :alt: Green icon: Up to date (as of Dec 24, 7:12 PM)
-                :width: 242px
+                :alt: Green icon: Up to date, followed by an info icon
+                :width: 108px
         -   The latest release is installed and the version has regular
-            support. :ref:`Details <status-up-to-date>`. The time is the last
-            successful request, as new releases appear :ref:`with a delay
-            <status-delay>`.
+            support. :ref:`Details <status-up-to-date>`. The info icon
+            shows the :ref:`time of the last check <display-last-check>`.
     *   -   ..  image:: /Images/StateOutdated.png
                 :alt: Red icon: Update 14.3.13 available
                 :width: 182px
@@ -50,6 +49,16 @@ Update status
                 :width: 333px
         -   No update was known at the last successful check, but that is
             :ref:`too long ago <status-up-to-date>`.
+
+..  _display-last-check:
+
+New releases appear :ref:`with a delay <status-delay>`. "Up to date" with the
+info icon therefore shows the time of the last successful request in a tooltip,
+on hover, on touch or with the keyboard:
+
+..  figure:: /Images/UpToDateTooltip.png
+    :alt: Tooltip of the info icon with date and time of the last check
+    :width: 486px
 
 Development versions such as `15.0.0-dev` have no status. Dates are shown in
 the format of the backend user's language, e.g. "Apr 30, 2030" in English or
@@ -137,11 +146,12 @@ System information dropdown
 With :confval:`backendDisplay <backend-display>` set to `dropdown` or `both`,
 the system information dropdown shows:
 
-*   **Latest version:** the latest release, with "Up to date" and the time of
-    the last successful request if it is installed and supported. An available
-    update is marked in red or orange, as in the header. If the status is
-    unknown, the entry is marked as a warning. Without regular support, the
-    latest release has no mark.
+*   **Latest version:** the latest release, with "Up to date" if it is
+    installed and supported. An available update is marked in red or orange, as
+    in the header. If the status is unknown, the entry is marked as a warning.
+    Without regular support, the latest release has no mark.
+*   **Last check:** the time of the last successful request. Only shown together
+    with "Up to date".
 *   **Support:** the remaining days, marked as a warning from 90 days, and the
     end of ELTS after the end of regular support. Not shown if the latest
     release is unknown.

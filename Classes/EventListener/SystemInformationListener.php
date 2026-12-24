@@ -72,16 +72,30 @@ final readonly class SystemInformationListener
         }
         [$text, $icon, $informationStatus] = match ($status->releaseState()) {
             ReleaseState::Unverified => [$this->texts->unknownText($status), 'actions-exclamation-circle', InformationStatus::WARNING],
-            ReleaseState::UpToDate => [$this->texts->upToDateText($status), 'actions-check-circle', InformationStatus::OK],
+            ReleaseState::UpToDate => [$this->texts->upToDateText(), 'actions-check-circle', InformationStatus::OK],
             ReleaseState::Outdated => [null, 'actions-exclamation-circle', InformationStatus::ERROR],
             ReleaseState::OutdatedWithoutSecurityFixes => [null, 'actions-exclamation-circle', InformationStatus::WARNING],
             default => [null, 'actions-info-circle', InformationStatus::NOTICE],
         };
         $value = $status->latestRelease->version . ($text !== null ? ' – ' . $text : '');
         $toolbarItem->addSystemInformation($this->labelService->labelReference('dropdown.latestRelease'), $value, $icon, $informationStatus);
+        if ($status->releaseState() === ReleaseState::UpToDate) {
+            $this->addLastFetchEntry($toolbarItem, $status);
+        }
         if ($status->releaseState() === ReleaseState::Outdated) {
             // Without any message, the core states that the system is fully operational
             $toolbarItem->addSystemMessage(htmlspecialchars($this->texts->outdatedText($status)), InformationStatus::ERROR);
+        }
+    }
+
+    /**
+     * A release may have been published since the last request, so "up to date" is only true as of this time.
+     */
+    private function addLastFetchEntry(SystemInformationToolbarItem $toolbarItem, InstalledVersionStatus $status): void
+    {
+        $lastFetch = $this->texts->lastFetchTimeText($status);
+        if ($lastFetch !== null) {
+            $toolbarItem->addSystemInformation($this->labelService->labelReference('dropdown.lastFetch'), $lastFetch, 'actions-clock', InformationStatus::NOTICE);
         }
     }
 

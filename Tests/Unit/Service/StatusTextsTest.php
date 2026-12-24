@@ -28,7 +28,9 @@ final class StatusTextsTest extends UnitTestCase
         $status = $this->createStatus();
 
         self::assertSame('status.noData', $subject->noDataText());
-        self::assertSame('status.upToDate status.asOf 24.12. 14:00', $subject->upToDateText($status));
+        self::assertSame('status.upToDate', $subject->upToDateText());
+        self::assertSame('status.lastFetchTime 24.12.2026 14:00', $subject->lastFetchTimeText($status));
+        self::assertSame('status.lastFetch 24.12.2026 14:00', $subject->lastFetchText($status));
         self::assertSame('status.outdated 14.3.12', $subject->outdatedText($status));
         self::assertSame('status.remainingDays 30', $subject->remainingDaysText(30));
         self::assertSame('status.eltsAvailable 30.06.2032', $subject->eltsText($status));
@@ -48,11 +50,21 @@ final class StatusTextsTest extends UnitTestCase
         ));
         $status = $this->createStatus();
 
-        self::assertSame('Aktuell status.asOf 24.12. 14:00', $subject->upToDateText($status));
+        self::assertSame('Aktuell', $subject->upToDateText());
         self::assertSame('Bitte auf 14.3.12 aktualisieren', $subject->outdatedText($status));
         self::assertSame('Noch 30 Tage', $subject->remainingDaysText(30));
         self::assertSame('ELTS bis 30.06.2032', $subject->eltsText($status));
         self::assertSame('Kein Support für 14', $subject->noSecuritySupportText($status));
+    }
+
+    #[Test]
+    public function lastFetchIsUnknownWithoutSuccessfulFetch(): void
+    {
+        $subject = $this->createSubject(new ExtensionSettings());
+        $status = new InstalledVersionStatus('14.3.12', '14', new Release('14.3.12', new \DateTimeImmutable('2026-11-17')), null, 900);
+
+        self::assertNull($subject->lastFetchText($status));
+        self::assertNull($subject->lastFetchTimeText($status));
     }
 
     private function createStatus(): InstalledVersionStatus
@@ -74,13 +86,13 @@ final class StatusTextsTest extends UnitTestCase
     {
         $labelService = self::createStub(LabelService::class);
         $labelService->method('formatDate')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m.Y'));
-        $labelService->method('formatDateTime')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m. H:i'));
+        $labelService->method('formatTime')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('H:i'));
         $labelService->method('format')->willReturnCallback(
             static function (string $key, string $configuredText = '', string|int|null $argument = null): string {
                 if ($configuredText !== '') {
                     return sprintf($configuredText, $argument);
                 }
-                return trim($key . ' ' . $argument);
+                return str_starts_with($key, 'status.lastFetch') ? $key . ' %1$s %2$s' : trim($key . ' ' . $argument);
             }
         );
         return new StatusTexts($settings, $labelService);

@@ -80,7 +80,7 @@ final class BackendHeaderListenerTest extends UnitTestCase
         $items = $instruction['items'] ?? null;
         self::assertIsArray($items);
         self::assertIsArray($items[0] ?? null);
-        self::assertSame([['badges' => [['text' => 'status.upToDate status.asOf', 'state' => 'success']]]], $items[0]['args'] ?? null);
+        self::assertSame([['badges' => [['text' => 'status.upToDate', 'state' => 'success', 'tooltip' => 'status.lastFetch']]]], $items[0]['args'] ?? null);
     }
 
     #[Test]

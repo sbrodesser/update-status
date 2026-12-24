@@ -57,8 +57,8 @@ final class SupportPeriodScenarioTest extends UnitTestCase
     {
         yield 'latest sprint release before the LTS release' => [
             '14.2.0', '14.2.0', 'before the LTS release', '2026-12-05',
-            ['success: status.upToDate status.asOf 12:00'],
-            ['OK: 14.2.0 – status.upToDate status.asOf 12:00'],
+            ['success: status.upToDate'],
+            ['OK: 14.2.0 – status.upToDate', 'NOTICE: status.lastFetchTime'],
             [],
             null,
         ];
@@ -114,8 +114,8 @@ final class SupportPeriodScenarioTest extends UnitTestCase
         foreach ($periods as $period => [$today, $days, [$header, $dropdown, $report, $isUpToDateShown]]) {
             yield 'LTS version up to date, ' . $period => [
                 '14.3.12', '14.3.12', 'LTS with ELTS', $today,
-                $isUpToDateShown ? ['success: status.upToDate status.asOf 12:00', $header] : [$header],
-                [$isUpToDateShown ? 'OK: 14.3.12 – status.upToDate status.asOf 12:00' : 'NOTICE: 14.3.12', $dropdown],
+                $isUpToDateShown ? ['success: status.upToDate', $header] : [$header],
+                $isUpToDateShown ? ['OK: 14.3.12 – status.upToDate', 'NOTICE: status.lastFetchTime', $dropdown] : ['NOTICE: 14.3.12', $dropdown],
                 [$report],
                 $days,
             ];
@@ -168,8 +168,8 @@ final class SupportPeriodScenarioTest extends UnitTestCase
         ];
         yield 'major version missing in the list of major versions' => [
             '14.3.12', '14.3.12', null, '2029-07-01',
-            ['success: status.upToDate status.asOf 12:00'],
-            ['OK: 14.3.12 – status.upToDate status.asOf 12:00'],
+            ['success: status.upToDate'],
+            ['OK: 14.3.12 – status.upToDate', 'NOTICE: status.lastFetchTime'],
             [],
             null,
         ];
@@ -285,7 +285,6 @@ final class SupportPeriodScenarioTest extends UnitTestCase
     {
         $labelService = self::createStub(LabelService::class);
         $labelService->method('formatDate')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('Y-m-d'));
-        $labelService->method('formatDateTime')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('H:i'));
         $labelService->method('format')->willReturnCallback(
             static fn(string $key, string $configuredText = '', string|int|null $argument = null): string => trim($key . ' ' . $argument)
         );

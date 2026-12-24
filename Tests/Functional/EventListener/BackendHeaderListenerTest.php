@@ -62,12 +62,15 @@ final class BackendHeaderListenerTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function upToDateIsShownWithTheTimeOfTheLastFetch(): void
+    public function upToDateHasATooltipWithTheTimeOfTheLastFetch(): void
     {
         $this->get(ExtensionConfiguration::class)->set('update_status', ['backendDisplay' => 'header']);
         $this->storeCurrentVersionAsLatestRelease();
 
-        self::assertMatchesRegularExpression('/Up to date \(as of [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}/', $this->renderBackend(self::ADMIN));
+        $html = $this->renderBackend(self::ADMIN);
+
+        self::assertMatchesRegularExpression('/Last successful check on [A-Z][a-z]{2} \d{1,2}, \d{4} at \d{1,2}:\d{2}/', $html);
+        self::assertStringNotContainsString('(as of', $html);
     }
 
     /**

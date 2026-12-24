@@ -28,9 +28,10 @@ installation receives free updates until then.
 Up to date
 ==========
 
-"Up to date (as of Dec 24, 2:00 PM)" is shown if the latest release of the
-installed major version is installed and the version has regular support. The
-time is the last successful request of the latest release, as a newer release
+"Up to date" is shown if the latest release of the installed major version is
+installed and the version has regular support. The time of the last successful
+request is shown in a :ref:`tooltip in the header <display-last-check>` and as
+a :ref:`separate entry in the dropdown <display-dropdown>`, as a newer release
 may have been :ref:`published since then <status-delay>`. The latest
 :ref:`sprint release <status-sprint-releases>` before the LTS version is shown
 as up to date as well, although no end of support is known for it.
@@ -54,8 +55,8 @@ Delay of new releases
 
 The status is as old as the last successful request. If a release is published
 after that, the backend keeps showing "Up to date" although an update, possibly
-with security fixes, is available. The time behind it shows how old the status
-is:
+with security fixes, is available. The time of the last successful request shows
+how old the status is:
 
 *   **Normally** up to three hours, plus the time until the next run of the
     command.

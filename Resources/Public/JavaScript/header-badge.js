@@ -1,4 +1,5 @@
 import '@typo3/backend/element/icon-element.js';
+import Popover from '@typo3/backend/popover.js';
 
 const LINE_CLASS = 'update-status';
 
@@ -23,7 +24,7 @@ const ICON_COLORS = {
  */
 function createItem(badge) {
   const item = document.createElement('span');
-  item.textContent = badge.text;
+  item.append(badge.tooltip ? createTooltipButton(badge) : badge.text);
   item.style.marginInlineStart = '1em';
   if (ICONS[badge.state]) {
     const icon = document.createElement('typo3-backend-icon');
@@ -41,6 +42,53 @@ function createItem(badge) {
 }
 
 /**
+ * The core renders the version inside a link to the backend with a title, so the button must neither follow the link
+ * nor show its title in addition to the tooltip.
+ */
+function createTooltipButton({ text, tooltip }) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.title = '';
+  button.textContent = text;
+  button.setAttribute('aria-label', `${text}: ${tooltip}`);
+  Object.assign(button.dataset, {
+    bsContent: tooltip,
+    bsContainer: 'body',
+    bsPlacement: 'bottom',
+    bsTrigger: 'hover focus',
+  });
+  Object.assign(button.style, {
+    padding: '0',
+    border: '0',
+    background: 'none',
+    color: 'inherit',
+    font: 'inherit',
+    cursor: 'help',
+    textDecoration: 'underline dotted 1px color-mix(in srgb, currentColor, transparent 50%)',
+    textUnderlineOffset: '.2em',
+  });
+  const icon = document.createElement('typo3-backend-icon');
+  icon.setAttribute('identifier', 'actions-info-circle-alt');
+  icon.setAttribute('size', 'small');
+  icon.setAttribute('aria-hidden', 'true');
+  Object.assign(icon.style, {
+    marginInlineStart: '.35em',
+    opacity: '.7',
+    verticalAlign: 'middle',
+    zoom: '.75',
+  });
+  button.append(icon);
+  button.addEventListener('click', (event) => event.preventDefault());
+  button.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      Popover.hide(button);
+    }
+  });
+  Popover.popover(button);
+  return button;
+}
+
+/**
  * The core renders the version as block element, so it is moved into an inline context together with the infos.
  */
 function render(badges) {
@@ -52,6 +100,7 @@ function render(badges) {
   line.className = LINE_CLASS;
   Object.assign(line.style, {
     display: 'block',
+    paddingBlockEnd: '2px',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',

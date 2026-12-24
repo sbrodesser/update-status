@@ -55,17 +55,18 @@ readonly class LabelService
     }
 
     /**
-     * Date without year and time in the locale of the backend user, e.g. "Dec 24, 2:00 PM" or "24.12., 14:00".
-     * The month is only a number if it is one in formatDate(), as "5/6" would be ambiguous in English.
+     * Short time in the locale of the backend user, e.g. "2:00 PM" or "14:00".
      */
-    public function formatDateTime(\DateTimeImmutable $date): string
+    public function formatTime(\DateTimeImmutable $date): string
     {
-        $locale = $this->getLocale();
-        $formatter = new \IntlDateFormatter($locale, \IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE, $date->getTimezone());
-        $skeleton = str_contains((string)$formatter->getPattern(), 'MMM') ? 'MMMdjmm' : 'MMddjmm';
-        $formatter->setPattern((string)(new \IntlDatePatternGenerator($locale))->getBestPattern($skeleton));
+        $formatter = new \IntlDateFormatter(
+            $this->getLocale(),
+            \IntlDateFormatter::NONE,
+            \IntlDateFormatter::SHORT,
+            $date->getTimezone(),
+        );
         $formatted = $formatter->format($date);
-        return is_string($formatted) && $formatted !== '' ? $formatted : $date->format('Y-m-d H:i');
+        return is_string($formatted) && $formatted !== '' ? $formatted : $date->format('H:i');
     }
 
     public function labelReference(string $key): string

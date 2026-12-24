@@ -53,7 +53,7 @@ final class SystemInformationListenerTest extends UnitTestCase
         $systemInformation = (new \ReflectionProperty(SystemInformationToolbarItem::class, 'systemInformation'))->getValue($toolbarItem);
         self::assertIsArray($systemInformation);
         self::assertSame(
-            ['14.3.12', '14.3.12 – status.upToDate status.asOf 24.12. 14:00', 'status.remainingDays 900', '8.4.28', 'MariaDB'],
+            ['14.3.12', '14.3.12 – status.upToDate', 'status.lastFetchTime 24.12.2026 14:00', 'status.remainingDays 900', '8.4.28', 'MariaDB'],
             array_column($systemInformation, 'value')
         );
     }
@@ -69,7 +69,7 @@ final class SystemInformationListenerTest extends UnitTestCase
 
         $systemInformation = (new \ReflectionProperty(SystemInformationToolbarItem::class, 'systemInformation'))->getValue($toolbarItem);
         self::assertIsArray($systemInformation);
-        self::assertSame(['8.4.28', '14.3.12 – status.upToDate status.asOf 24.12. 14:00'], array_column($systemInformation, 'value'));
+        self::assertSame(['8.4.28', '14.3.12 – status.upToDate', 'status.lastFetchTime 24.12.2026 14:00'], array_column($systemInformation, 'value'));
     }
 
     #[Test]
@@ -111,14 +111,33 @@ final class SystemInformationListenerTest extends UnitTestCase
     }
 
     #[Test]
-    public function upToDateIsAddedToTheLatestRelease(): void
+    public function upToDateIsShownWithTheTimeOfTheLastFetch(): void
     {
         $entries = $this->collectEntries(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), self::createStatus('14.3.12', 900));
 
         self::assertSame([
-            'dropdown.latestRelease' => ['14.3.12 – status.upToDate status.asOf 24.12. 14:00', InformationStatus::OK],
+            'dropdown.latestRelease' => ['14.3.12 – status.upToDate', InformationStatus::OK],
+            'dropdown.lastFetch' => ['status.lastFetchTime 24.12.2026 14:00', InformationStatus::NOTICE],
             'dropdown.securitySupport' => ['status.remainingDays 900', InformationStatus::NOTICE],
         ], $entries);
+    }
+
+    #[Test]
+    public function lastFetchIsLeftOutIfAnUpdateIsAvailable(): void
+    {
+        $status = new InstalledVersionStatus(
+            '14.3.11',
+            '14',
+            new Release('14.3.12', new \DateTimeImmutable('2026-11-17')),
+            null,
+            900,
+            isMissingSecurityFixes: false,
+            releasesFetchedAt: new \DateTimeImmutable('2026-12-24 14:00:00'),
+        );
+
+        $entries = $this->collectEntries(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $status);
+
+        self::assertSame(['dropdown.latestRelease', 'dropdown.securitySupport'], array_keys($entries));
     }
 
     /**
@@ -241,13 +260,13 @@ final class SystemInformationListenerTest extends UnitTestCase
     {
         $labelService = self::createStub(LabelService::class);
         $labelService->method('formatDate')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m.Y'));
-        $labelService->method('formatDateTime')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m. H:i'));
+        $labelService->method('formatTime')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('H:i'));
         $labelService->method('format')->willReturnCallback(
             static function (string $key, string $configuredText = '', string|int|null $argument = null): string {
                 if ($configuredText !== '') {
                     return strtr($configuredText, ['%s' => (string)$argument, '%d' => (string)$argument]);
                 }
-                return trim($key . ' ' . $argument);
+                return $key === 'status.lastFetchTime' ? $key . ' %1$s %2$s' : trim($key . ' ' . $argument);
             }
         );
         $labelService->method('labelReference')->willReturnArgument(0);
