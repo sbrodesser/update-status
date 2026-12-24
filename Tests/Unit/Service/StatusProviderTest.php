@@ -176,9 +176,11 @@ final class StatusProviderTest extends UnitTestCase
      */
     public static function ageDataProvider(): iterable
     {
-        yield 'exactly 2 days' => [2 * 86400, 86400, false];
-        yield 'more than 2 days' => [2 * 86400 + 1, 86400, true];
-        yield 'short refresh interval' => [2 * 86400, 3600, false];
+        yield 'exactly 1 day' => [86400, 10800, false];
+        yield 'more than 1 day' => [86400 + 1, 10800, true];
+        yield 'short refresh interval' => [86400, 3600, false];
+        yield 'stored daily interval, exactly 2 days' => [2 * 86400, 86400, false];
+        yield 'stored daily interval, more than 2 days' => [2 * 86400 + 1, 86400, true];
         yield 'twice the refresh interval' => [10 * 86400, 5 * 86400, false];
         yield 'more than twice the refresh interval' => [10 * 86400 + 1, 5 * 86400, true];
     }
@@ -201,6 +203,27 @@ final class StatusProviderTest extends UnitTestCase
 
         self::assertSame($expected ? $fetchedAt : null, $outdatedCheckAt?->getTimestamp());
         self::assertSame($outdatedCheckAt?->getTimestamp(), $outdatedCheckAtAfterError?->getTimestamp());
+    }
+
+    #[Test]
+    public function timeOfTheLastSuccessfulFetchIsProvidedInTheTimeZoneOfTheServer(): void
+    {
+        $fetchedAt = new \DateTimeImmutable('2026-11-30 08:30:00', new \DateTimeZone('Europe/Berlin'));
+        $this->storeReleases('13.4.40', $fetchedAt->getTimestamp());
+        $this->storage->startAttempt($fetchedAt->getTimestamp() + 3600);
+
+        $status = $this->createSubject('13.4.40')->getInstalledVersionStatus();
+
+        self::assertSame('2026-11-30T08:30:00+01:00', $status?->releasesFetchedAt?->format(DATE_ATOM));
+    }
+
+    #[Test]
+    public function timeOfTheLastSuccessfulFetchIsUnknownIfNoReleaseWasFetched(): void
+    {
+        $status = $this->createSubject('13.4.40')->getInstalledVersionStatus();
+
+        self::assertNotNull($status);
+        self::assertNull($status->releasesFetchedAt);
     }
 
     #[Test]

@@ -53,7 +53,7 @@ final class BackendBadgeBuilderTest extends UnitTestCase
     {
         $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($this->createStatus('14.3.12', 30));
 
-        self::assertSame([['text' => 'status.upToDate', 'state' => 'success']], $badges);
+        self::assertSame([['text' => 'status.upToDate status.asOf 24.12. 14:00', 'state' => 'success']], $badges);
     }
 
     /**
@@ -149,6 +149,7 @@ final class BackendBadgeBuilderTest extends UnitTestCase
             $eltsRemainingDays !== null ? new \DateTimeImmutable('2032-06-30') : null,
             $eltsRemainingDays,
             $lastCheck,
+            releasesFetchedAt: $lastCheck ?? new \DateTimeImmutable('2026-12-24 14:00:00'),
         );
     }
 
@@ -156,6 +157,7 @@ final class BackendBadgeBuilderTest extends UnitTestCase
     {
         $labelService = self::createStub(LabelService::class);
         $labelService->method('formatDate')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m.Y'));
+        $labelService->method('formatDateTime')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m. H:i'));
         $labelService->method('format')->willReturnCallback(
             static function (string $key, string $configuredText = '', string|int|null $argument = null): string {
                 if ($configuredText !== '') {

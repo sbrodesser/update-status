@@ -82,7 +82,8 @@ interpreted. Texts with more than 200 characters are ignored.
     :type: string
     :default: (empty)
 
-    Replaces "Version up to date".
+    Replaces "Up to date". The time of the last request, e.g. "(as of Dec 24,
+    2:00 PM)", is always added.
 
 ..  confval:: outdatedText
     :name: outdated-text
@@ -135,12 +136,15 @@ requests, set it in :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`.
 ..  confval:: releaseRefreshInterval
     :name: release-refresh-interval
     :type: integer
-    :default: `86400`
+    :default: `10800`
 
-    Seconds after which the latest releases are outdated. Default: one day,
+    Seconds after which the latest releases are outdated. Default: three hours,
     minimum: one hour (3600), maximum: one week (604800). The status is shown
-    as unknown if no data was fetched for twice this interval, at least for two
-    days.
+    as unknown if no data was fetched for twice this interval, at least for a
+    day.
+
+    Before version 0.12.0, the default was one day (86400). TYPO3 stores the
+    settings, so existing installations keep this value until it is changed.
 
 ..  confval:: majorRefreshInterval
     :name: major-refresh-interval

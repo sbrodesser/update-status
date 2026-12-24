@@ -31,7 +31,7 @@ final readonly class ExtensionSettings
 
     public function __construct(
         public int $httpTimeout = 20,
-        public int $releaseRefreshInterval = 86400,
+        public int $releaseRefreshInterval = 3 * 3600,
         public int $majorRefreshInterval = 7 * 86400,
         public int $retryInterval = 3600,
         public bool $fetchSupportedVersions = false,

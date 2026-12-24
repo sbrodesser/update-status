@@ -1,5 +1,5 @@
-# cat=update; type=int+; label=Refresh interval for latest releases in seconds (default is one day, 3600 to 604800)
-releaseRefreshInterval = 86400
+# cat=update; type=int+; label=Refresh interval for latest releases in seconds (default is 3 hours, 3600 to 604800)
+releaseRefreshInterval = 10800
 # cat=update; type=int+; label=Refresh interval for major version data in seconds (default is one week, 86400 to 2592000)
 majorRefreshInterval = 604800
 # cat=update; type=int+; label=Wait time after a failed request in seconds (300 to 86400): 5 minutes as long as no data is stored

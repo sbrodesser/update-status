@@ -24,7 +24,7 @@ This extension puts both next to the TYPO3 version in the backend header, where 
 
 *Update status and remaining support next to the TYPO3 version, as shown on December 9th, 2026.*
 
-- **Version up to date** or **Update *x.y.z* available**, in red if security fixes are missing, otherwise in orange
+- **Up to date (as of *time of the last request*)** or **Update *x.y.z* available**, in red if security fixes are missing, otherwise in orange
 - ***n* days of updates**, after the end of regular support **Paid ELTS support available until *date***, then **This system no longer receives security updates!**
 
 ## How it works
@@ -39,9 +39,9 @@ Only a command fetches the data, the backend never sends requests. Run it regula
 vendor/bin/typo3 update-status:update
 ```
 
-It only sends requests when the stored data is outdated: by default the latest release once a day and the support periods once a week, with one request each. Until the first successful run, administrators see a hint in the backend instead of the status.
+It only sends requests when the stored data is outdated: by default the latest release every three hours and the support periods once a week, with one request each. Until the first successful run, administrators see a hint in the backend instead of the status.
 
-If the API can't be reached, the stored data stays in use and the next attempt follows an hour later, or after 5 minutes if no data is stored yet. Until an update succeeds, the scheduler task stays marked as failed. After two days without a successful update, whatever the reason, the backend shows a warning instead of "Version up to date".
+If the API can't be reached, the stored data stays in use and the next attempt follows an hour later, or after 5 minutes if no data is stored yet. Until an update succeeds, the scheduler task stays marked as failed. After a day without a successful update, whatever the reason, the backend shows a warning instead of "Up to date".
 
 The requests contain the installed TYPO3 major version, but no other data about the site.
 

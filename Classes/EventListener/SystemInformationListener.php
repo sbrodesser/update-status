@@ -72,7 +72,7 @@ final readonly class SystemInformationListener
         }
         [$text, $icon, $informationStatus] = match ($status->releaseState()) {
             ReleaseState::Unverified => [$this->texts->unknownText($status), 'actions-exclamation-circle', InformationStatus::WARNING],
-            ReleaseState::UpToDate => [$this->texts->upToDateText(), 'actions-check-circle', InformationStatus::OK],
+            ReleaseState::UpToDate => [$this->texts->upToDateText($status), 'actions-check-circle', InformationStatus::OK],
             ReleaseState::Outdated => [null, 'actions-exclamation-circle', InformationStatus::ERROR],
             ReleaseState::OutdatedWithoutSecurityFixes => [null, 'actions-exclamation-circle', InformationStatus::WARNING],
             default => [null, 'actions-info-circle', InformationStatus::NOTICE],

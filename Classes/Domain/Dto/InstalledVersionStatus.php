@@ -38,6 +38,10 @@ final readonly class InstalledVersionStatus
          * Whether a newer release with security fixes is available, false if up to date, null if unknown
          */
         public ?bool $isMissingSecurityFixes = null,
+        /**
+         * Time of the last successful request of the latest releases, null if there was none
+         */
+        public ?\DateTimeImmutable $releasesFetchedAt = null,
     ) {}
 
     public function isUpToDate(): ?bool

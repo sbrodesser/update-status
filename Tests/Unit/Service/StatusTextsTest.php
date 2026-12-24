@@ -28,7 +28,7 @@ final class StatusTextsTest extends UnitTestCase
         $status = $this->createStatus();
 
         self::assertSame('status.noData', $subject->noDataText());
-        self::assertSame('status.upToDate', $subject->upToDateText());
+        self::assertSame('status.upToDate status.asOf 24.12. 14:00', $subject->upToDateText($status));
         self::assertSame('status.outdated 14.3.12', $subject->outdatedText($status));
         self::assertSame('status.remainingDays 30', $subject->remainingDaysText(30));
         self::assertSame('status.eltsAvailable 30.06.2032', $subject->eltsText($status));
@@ -48,7 +48,7 @@ final class StatusTextsTest extends UnitTestCase
         ));
         $status = $this->createStatus();
 
-        self::assertSame('Aktuell', $subject->upToDateText());
+        self::assertSame('Aktuell status.asOf 24.12. 14:00', $subject->upToDateText($status));
         self::assertSame('Bitte auf 14.3.12 aktualisieren', $subject->outdatedText($status));
         self::assertSame('Noch 30 Tage', $subject->remainingDaysText(30));
         self::assertSame('ELTS bis 30.06.2032', $subject->eltsText($status));
@@ -66,6 +66,7 @@ final class StatusTextsTest extends UnitTestCase
             new \DateTimeImmutable('2032-06-30'),
             900,
             new \DateTimeImmutable('2026-11-20 12:00:00'),
+            releasesFetchedAt: new \DateTimeImmutable('2026-12-24 14:00:00'),
         );
     }
 
@@ -73,6 +74,7 @@ final class StatusTextsTest extends UnitTestCase
     {
         $labelService = self::createStub(LabelService::class);
         $labelService->method('formatDate')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m.Y'));
+        $labelService->method('formatDateTime')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m. H:i'));
         $labelService->method('format')->willReturnCallback(
             static function (string $key, string $configuredText = '', string|int|null $argument = null): string {
                 if ($configuredText !== '') {

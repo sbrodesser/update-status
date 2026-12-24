@@ -77,7 +77,7 @@ readonly class BackendBadgeBuilder
     {
         return match ($status->releaseState()) {
             ReleaseState::Unverified => ['text' => $this->texts->unknownText($status), 'state' => self::STATE_WARNING],
-            ReleaseState::UpToDate => ['text' => $this->texts->upToDateText(), 'state' => self::STATE_SUCCESS],
+            ReleaseState::UpToDate => ['text' => $this->texts->upToDateText($status), 'state' => self::STATE_SUCCESS],
             ReleaseState::Outdated => ['text' => $this->texts->outdatedText($status), 'state' => self::STATE_DANGER],
             ReleaseState::OutdatedWithoutSecurityFixes => ['text' => $this->texts->outdatedText($status), 'state' => self::STATE_WARNING],
             ReleaseState::Unknown, ReleaseState::UpToDateWithoutSupport => null,

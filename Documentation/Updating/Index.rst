@@ -7,8 +7,8 @@ Updating the data
 The data comes from the public API of `get.typo3.org <https://get.typo3.org>`__
 and is stored in the TYPO3 registry (database table :sql:`sys_registry`). Only
 the command :ref:`update-status:update <updating-command>` fetches the data. By
-default, it requests the latest release once a day and the support periods once
-a week, see :ref:`updating-requests`.
+default, it requests the latest release every three hours and the support
+periods once a week, see :ref:`updating-requests`.
 
 ..  _updating-command:
 
@@ -43,7 +43,7 @@ The command sends up to three requests. Normally:
     *   -   Request
         -   Sent
     *   -   Latest release of the installed major version
-        -   Once a day, see
+        -   Every three hours, see
             :confval:`releaseRefreshInterval <release-refresh-interval>`
     *   -   Support periods of all major versions
         -   Once a week, see
@@ -90,7 +90,7 @@ Run the command manually, which also shows the error if the request fails:
 The backend shows "Update status unknown"
 -----------------------------------------
 
-The data was last fetched :ref:`more than two days ago <status-up-to-date>`:
+The data was last fetched :ref:`more than a day ago <status-up-to-date>`:
 
 *   The command doesn't run regularly, e.g. because it was only run manually
     after the installation. Set up the scheduler task or cron job, see
@@ -109,7 +109,7 @@ The stored data stays in use, and the next attempt follows after the
 follows after 5 minutes. Errors are written to the TYPO3 log.
 
 The scheduler task is marked as failed until an update succeeds. The backend
-only shows a warning after two days, as get.typo3.org is sometimes slow for a
+only shows a warning after a day, as get.typo3.org is sometimes slow for a
 short time.
 
 Possible causes:

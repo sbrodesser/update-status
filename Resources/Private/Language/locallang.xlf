@@ -5,7 +5,10 @@
 		<header/>
 		<body>
 			<trans-unit id="status.upToDate" resname="status.upToDate">
-				<source>Version up to date</source>
+				<source>Up to date</source>
+			</trans-unit>
+			<trans-unit id="status.asOf" resname="status.asOf">
+				<source>(as of %s)</source>
 			</trans-unit>
 			<trans-unit id="status.outdated" resname="status.outdated">
 				<source>Update %s available</source>

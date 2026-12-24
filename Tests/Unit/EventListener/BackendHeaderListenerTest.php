@@ -47,7 +47,7 @@ final class BackendHeaderListenerTest extends UnitTestCase
     {
         parent::setUp();
         $release = new Release('14.3.12', new \DateTimeImmutable('2026-11-17'));
-        $this->status = new InstalledVersionStatus('14.3.12', '14', $release, null, null);
+        $this->status = new InstalledVersionStatus('14.3.12', '14', $release, null, null, releasesFetchedAt: new \DateTimeImmutable('2026-12-24 14:00:00'));
     }
 
     /**
@@ -80,7 +80,7 @@ final class BackendHeaderListenerTest extends UnitTestCase
         $items = $instruction['items'] ?? null;
         self::assertIsArray($items);
         self::assertIsArray($items[0] ?? null);
-        self::assertSame([['badges' => [['text' => 'status.upToDate', 'state' => 'success']]]], $items[0]['args'] ?? null);
+        self::assertSame([['badges' => [['text' => 'status.upToDate status.asOf', 'state' => 'success']]]], $items[0]['args'] ?? null);
     }
 
     #[Test]

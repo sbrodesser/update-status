@@ -28,7 +28,8 @@ final class LabelServiceTest extends FunctionalTestCase
      */
     public static function labelDataProvider(): iterable
     {
-        yield 'up to date' => ['status.upToDate', null, 'Version up to date', 'Version aktuell'];
+        yield 'up to date' => ['status.upToDate', null, 'Up to date', 'Aktuell'];
+        yield 'as of' => ['status.asOf', '24.12., 14:00', '(as of 24.12., 14:00)', '(Stand: 24.12., 14:00 Uhr)'];
         yield 'outdated' => ['status.outdated', '14.3.12', 'Update 14.3.12 available', 'Update 14.3.12 verfügbar'];
         yield 'unknown' => [
             'status.unknown',
@@ -107,6 +108,20 @@ final class LabelServiceTest extends FunctionalTestCase
 
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->create('de');
         self::assertSame('30.04.2030', $subject->formatDate($date));
+    }
+
+    #[Test]
+    public function dateTimeIsFormattedWithLocaleOfBackendUser(): void
+    {
+        $subject = $this->get(LabelService::class);
+        $date = new \DateTimeImmutable('2026-12-04T14:05:00+01:00');
+
+        unset($GLOBALS['LANG']);
+        // depending on the ICU version, a narrow no-break space precedes "PM"
+        self::assertSame('Dec 4, 2:05 PM', str_replace("\u{202F}", ' ', $subject->formatDateTime($date)));
+
+        $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->create('de');
+        self::assertSame('04.12., 14:05', $subject->formatDateTime($date));
     }
 
     #[Test]

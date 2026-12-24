@@ -37,9 +37,17 @@ readonly class StatusTexts
         return $this->labelService->format('status.releaseUnknown');
     }
 
-    public function upToDateText(): string
+    /**
+     * Always with date and time: a release may have been published since the last request, and the backend header is
+     * only rendered when the backend is loaded, so "today" would be wrong in a tab that stays open overnight.
+     */
+    public function upToDateText(InstalledVersionStatus $status): string
     {
-        return $this->labelService->format('status.upToDate', $this->settings->upToDateText);
+        $text = $this->labelService->format('status.upToDate', $this->settings->upToDateText);
+        if (!$status->releasesFetchedAt instanceof \DateTimeImmutable) {
+            return $text;
+        }
+        return $text . ' ' . $this->labelService->format('status.asOf', argument: $this->labelService->formatDateTime($status->releasesFetchedAt));
     }
 
     public function outdatedText(InstalledVersionStatus $status): string

@@ -61,6 +61,15 @@ final class BackendHeaderListenerTest extends FunctionalTestCase
         self::assertSame($expected, str_contains($this->renderBackend($userUid), self::BADGE_TEXT));
     }
 
+    #[Test]
+    public function upToDateIsShownWithTheTimeOfTheLastFetch(): void
+    {
+        $this->get(ExtensionConfiguration::class)->set('update_status', ['backendDisplay' => 'header']);
+        $this->storeCurrentVersionAsLatestRelease();
+
+        self::assertMatchesRegularExpression('/Up to date \(as of [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}/', $this->renderBackend(self::ADMIN));
+    }
+
     /**
      * The badge texts are passed to the JavaScript module as data, which inserts them with textContent.
      */

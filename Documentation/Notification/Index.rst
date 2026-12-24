@@ -34,7 +34,7 @@ Status report
     *   -   Regular support has ended, ELTS is available
         -   Info
     *   -   No data yet, or the data was last fetched
-            :ref:`more than two days ago <status-up-to-date>`. The message
+            :ref:`more than a day ago <status-up-to-date>`. The message
             contains the last error, if there was one.
         -   Warning
     *   -   ELTS has ended, or regular support without ELTS, or a

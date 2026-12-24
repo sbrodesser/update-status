@@ -27,11 +27,12 @@ Update status
     *   -   Display
         -   Meaning
     *   -   ..  image:: /Images/StateUpToDate.png
-                :alt: Green icon: Version up to date
-                :width: 141px
+                :alt: Green icon: Up to date (as of Dec 24, 7:12 PM)
+                :width: 242px
         -   The latest release is installed and the version has regular
-            support. :ref:`Details <status-up-to-date>`. New releases appear
-            :ref:`with a delay <status-delay>`.
+            support. :ref:`Details <status-up-to-date>`. The time is the last
+            successful request, as new releases appear :ref:`with a delay
+            <status-delay>`.
     *   -   ..  image:: /Images/StateOutdated.png
                 :alt: Red icon: Update 14.3.13 available
                 :width: 182px
@@ -136,10 +137,11 @@ System information dropdown
 With :confval:`backendDisplay <backend-display>` set to `dropdown` or `both`,
 the system information dropdown shows:
 
-*   **Latest version:** the latest release, with "Version up to date" if it is
-    installed and supported. An available update is marked in red or orange, as
-    in the header. If the status is unknown, the entry is marked as a warning.
-    Without regular support, the latest release has no mark.
+*   **Latest version:** the latest release, with "Up to date" and the time of
+    the last successful request if it is installed and supported. An available
+    update is marked in red or orange, as in the header. If the status is
+    unknown, the entry is marked as a warning. Without regular support, the
+    latest release has no mark.
 *   **Support:** the remaining days, marked as a warning from 90 days, and the
     end of ELTS after the end of regular support. Not shown if the latest
     release is unknown.

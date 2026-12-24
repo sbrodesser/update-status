@@ -25,11 +25,13 @@ installation receives free updates until then.
 
 ..  _status-up-to-date:
 
-Version up to date
-==================
+Up to date
+==========
 
-"Version up to date" is shown if the latest release of the installed major
-version is installed and the version has regular support. The latest
+"Up to date (as of Dec 24, 2:00 PM)" is shown if the latest release of the
+installed major version is installed and the version has regular support. The
+time is the last successful request of the latest release, as a newer release
+may have been :ref:`published since then <status-delay>`. The latest
 :ref:`sprint release <status-sprint-releases>` before the LTS version is shown
 as up to date as well, although no end of support is known for it.
 
@@ -39,10 +41,10 @@ well until the first ELTS version is released. In the ELTS period, the
 extension can't tell for sure whether the installation receives ELTS releases
 or not. Therefore an available update is always shown, regardless of its type.
 
-If the data was last fetched more than two days ago, the backend shows "Update
+If the data was last fetched more than a day ago, the backend shows "Update
 status unknown" instead, whether the command doesn't run or the requests fail.
 With a :confval:`releaseRefreshInterval <release-refresh-interval>` of more than
-a day, this happens after two intervals. See :ref:`updating-outdated` for the
+12 hours, this happens after two intervals. See :ref:`updating-outdated` for the
 causes.
 
 ..  _status-delay:
@@ -51,15 +53,21 @@ Delay of new releases
 =====================
 
 The status is as old as the last successful request. If a release is published
-after that, the backend keeps showing "Version up to date" although an update,
-possibly with security fixes, is available:
+after that, the backend keeps showing "Up to date" although an update, possibly
+with security fixes, is available. The time behind it shows how old the status
+is:
 
-*   **Normally** for up to a day, plus the time until the next run of the
+*   **Normally** up to three hours, plus the time until the next run of the
     command.
-*   **If the requests fail or the command doesn't run,** for up to two days.
-    After that, "Update status unknown" is shown.
-*   **With a** :confval:`releaseRefreshInterval <release-refresh-interval>` **of
-    more than a day,** for up to twice this interval.
+*   **If the requests fail or the command doesn't run,** up to a day. After
+    that, "Update status unknown" is shown.
+*   **With a longer** :confval:`releaseRefreshInterval
+    <release-refresh-interval>`\ **,** up to this interval, plus the time until
+    the next run. If the requests fail, up to twice this interval, at least a
+    day.
+
+The header is only updated when the backend is loaded, so a tab that stays open
+keeps showing the old status and its time.
 
 For a severe vulnerability, this can be too long. A shorter interval reduces the
 delay to one or two hours, but someone still has to open the backend to see the
@@ -129,7 +137,7 @@ installed an ELTS release yet, and a contract may have ended. Remaining days
 until the end of ELTS would promise support that may not exist, and "No more
 security updates" would be wrong for installations with a contract. So instead
 of the remaining days, the extension shows until when ELTS is available.
-"Version up to date" is left out in this period, even if the latest release is
+"Up to date" is left out in this period, even if the latest release is
 installed, but an available update is still shown.
 
 ..  _status-sprint-releases:

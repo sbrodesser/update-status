@@ -99,7 +99,7 @@ final class ExtensionSettingsTest extends UnitTestCase
         ]);
 
         self::assertSame(20, $settings->httpTimeout);
-        self::assertSame(86400, $settings->releaseRefreshInterval);
+        self::assertSame(10800, $settings->releaseRefreshInterval);
         self::assertSame(BackendDisplay::Header, $settings->backendDisplay);
     }
 

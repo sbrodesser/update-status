@@ -53,7 +53,7 @@ final class SystemInformationListenerTest extends UnitTestCase
         $systemInformation = (new \ReflectionProperty(SystemInformationToolbarItem::class, 'systemInformation'))->getValue($toolbarItem);
         self::assertIsArray($systemInformation);
         self::assertSame(
-            ['14.3.12', '14.3.12 – status.upToDate', 'status.remainingDays 900', '8.4.28', 'MariaDB'],
+            ['14.3.12', '14.3.12 – status.upToDate status.asOf 24.12. 14:00', 'status.remainingDays 900', '8.4.28', 'MariaDB'],
             array_column($systemInformation, 'value')
         );
     }
@@ -69,7 +69,7 @@ final class SystemInformationListenerTest extends UnitTestCase
 
         $systemInformation = (new \ReflectionProperty(SystemInformationToolbarItem::class, 'systemInformation'))->getValue($toolbarItem);
         self::assertIsArray($systemInformation);
-        self::assertSame(['8.4.28', '14.3.12 – status.upToDate'], array_column($systemInformation, 'value'));
+        self::assertSame(['8.4.28', '14.3.12 – status.upToDate status.asOf 24.12. 14:00'], array_column($systemInformation, 'value'));
     }
 
     #[Test]
@@ -116,7 +116,7 @@ final class SystemInformationListenerTest extends UnitTestCase
         $entries = $this->collectEntries(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), self::createStatus('14.3.12', 900));
 
         self::assertSame([
-            'dropdown.latestRelease' => ['14.3.12 – status.upToDate', InformationStatus::OK],
+            'dropdown.latestRelease' => ['14.3.12 – status.upToDate status.asOf 24.12. 14:00', InformationStatus::OK],
             'dropdown.securitySupport' => ['status.remainingDays 900', InformationStatus::NOTICE],
         ], $entries);
     }
@@ -214,6 +214,7 @@ final class SystemInformationListenerTest extends UnitTestCase
             $eltsRemainingDays !== null ? new \DateTimeImmutable('2032-06-30') : null,
             $eltsRemainingDays,
             $lastCheck,
+            releasesFetchedAt: $lastCheck ?? new \DateTimeImmutable('2026-12-24 14:00:00'),
         );
     }
 
@@ -240,6 +241,7 @@ final class SystemInformationListenerTest extends UnitTestCase
     {
         $labelService = self::createStub(LabelService::class);
         $labelService->method('formatDate')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m.Y'));
+        $labelService->method('formatDateTime')->willReturnCallback(static fn(\DateTimeImmutable $date): string => $date->format('d.m. H:i'));
         $labelService->method('format')->willReturnCallback(
             static function (string $key, string $configuredText = '', string|int|null $argument = null): string {
                 if ($configuredText !== '') {

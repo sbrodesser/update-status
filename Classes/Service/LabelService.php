@@ -44,9 +44,8 @@ readonly class LabelService
      */
     public function formatDate(\DateTimeImmutable $date): string
     {
-        $locale = (string)($this->getLanguageService()->getLocale() ?? 'en');
         $formatter = new \IntlDateFormatter(
-            $locale === 'C' ? 'en' : $locale,
+            $this->getLocale(),
             \IntlDateFormatter::MEDIUM,
             \IntlDateFormatter::NONE,
             $date->getTimezone(),
@@ -55,9 +54,29 @@ readonly class LabelService
         return is_string($formatted) && $formatted !== '' ? $formatted : $date->format('Y-m-d');
     }
 
+    /**
+     * Date without year and time in the locale of the backend user, e.g. "Dec 24, 2:00 PM" or "24.12., 14:00".
+     * The month is only a number if it is one in formatDate(), as "5/6" would be ambiguous in English.
+     */
+    public function formatDateTime(\DateTimeImmutable $date): string
+    {
+        $locale = $this->getLocale();
+        $formatter = new \IntlDateFormatter($locale, \IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE, $date->getTimezone());
+        $skeleton = str_contains((string)$formatter->getPattern(), 'MMM') ? 'MMMdjmm' : 'MMddjmm';
+        $formatter->setPattern((string)(new \IntlDatePatternGenerator($locale))->getBestPattern($skeleton));
+        $formatted = $formatter->format($date);
+        return is_string($formatted) && $formatted !== '' ? $formatted : $date->format('Y-m-d H:i');
+    }
+
     public function labelReference(string $key): string
     {
         return self::LANGUAGE_FILE . $key;
+    }
+
+    private function getLocale(): string
+    {
+        $locale = (string)($this->getLanguageService()->getLocale() ?? 'en');
+        return $locale === 'C' ? 'en' : $locale;
     }
 
     private function getLanguageService(): LanguageService

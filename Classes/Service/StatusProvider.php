@@ -26,7 +26,7 @@ use TYPO3\CMS\Core\Information\Typo3Version;
  */
 readonly class StatusProvider
 {
-    private const MAX_DATA_AGE = 2 * 86400;
+    private const MAX_DATA_AGE = 86400;
 
     public function __construct(
         private StatusStorage $storage,
@@ -77,6 +77,7 @@ readonly class StatusProvider
             $this->outdatedCheckAt(),
             $this->calculator->isSupersededMinorVersion($installedVersion, $majorVersion, $latestRelease),
             $this->isMissingSecurityFixes($installedVersion, $majorVersionKey, $latestRelease),
+            $this->releasesFetchedAt(),
         );
     }
 
@@ -134,6 +135,15 @@ readonly class StatusProvider
         $maxAge = max(self::MAX_DATA_AGE, 2 * $this->settings->releaseRefreshInterval);
         $now = $this->now();
         return $now->getTimestamp() - $fetchedAt > $maxAge ? $now->setTimestamp($fetchedAt) : null;
+    }
+
+    /**
+     * @throws AspectNotFoundException
+     */
+    private function releasesFetchedAt(): ?\DateTimeImmutable
+    {
+        $fetchedAt = $this->storage->getLatestReleasesFetchedAt();
+        return $fetchedAt > 0 ? $this->now()->setTimestamp($fetchedAt) : null;
     }
 
     /**
