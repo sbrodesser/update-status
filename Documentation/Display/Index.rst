@@ -159,26 +159,15 @@ System information dropdown
 ===========================
 
 With :confval:`backendDisplay <backend-display>` set to `dropdown` or `both`,
-the system information dropdown shows:
+the system information dropdown shows the same status as the header, in up to
+three entries:
 
-*   **Latest version:** the latest release, with "Up to date" if it is
-    installed and supported. In TYPO3 v14, an available update is marked in red
-    or orange, as in the header, and an unknown status in orange. TYPO3 v13
-    doesn't mark entries. Without regular support, the latest release has no
-    mark.
-*   **Last check:** the time of the last successful request. Only shown together
-    with "Up to date" or an available update.
-*   **Support:** the remaining days, marked as a warning from 90 days, and the
-    end of ELTS after the end of regular support. Not shown if the latest
-    release is unknown.
-*   An error message if an update with security fixes is available, or if it is
-    unknown whether it contains any.
-*   A warning if only an update without security fixes is available.
-*   Both messages also tell whether the update contains security fixes, like the
-    tooltip in the header.
-*   A warning if the update status is unknown, with the update that was already
-    available at the last check, if any.
-*   An error message after the end of ELTS, or of regular support without ELTS,
-    and for superseded sprint releases.
-*   A warning as long as no data has been fetched, or if the latest release is
-    unknown.
+*   **Latest version:** the latest release of the installed major version
+*   **Last check:** the time of the last successful request
+*   **Support:** the remaining days or the end of ELTS
+
+If something needs attention, e.g. an available update or the end of support, a
+message below the entries explains it.
+
+TYPO3 v14 also marks the entries in color. TYPO3 v13 only colors the messages,
+so it doesn't highlight in the dropdown that support ends soon.
