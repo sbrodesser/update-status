@@ -130,9 +130,10 @@ final readonly class SystemInformationListener
         $entries = $this->getEntries($toolbarItem);
         $existingEntries = array_slice($entries, 0, $numberOfExistingEntries);
         $newEntries = array_slice($entries, $numberOfExistingEntries);
-        $isTypo3VersionEntry = static fn(mixed $entry): bool => is_array($entry) && ($entry['title'] ?? null) === self::TYPO3_VERSION_TITLE;
-        $typo3VersionPosition = array_find_key($existingEntries, $isTypo3VersionEntry);
-        if ($typo3VersionPosition === null || $newEntries === []) {
+        // Not array_column(), as it would skip entries without title and thus shift the positions
+        $titles = array_map(static fn(mixed $entry): mixed => is_array($entry) ? $entry['title'] ?? null : null, $existingEntries);
+        $typo3VersionPosition = array_search(self::TYPO3_VERSION_TITLE, $titles, true);
+        if ($typo3VersionPosition === false || $newEntries === []) {
             return;
         }
         array_splice($existingEntries, $typo3VersionPosition + 1, 0, $newEntries);

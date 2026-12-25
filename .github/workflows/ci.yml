@@ -63,6 +63,9 @@ jobs:
 
       - name: Install dependencies
         uses: ramsey/composer-install@a8d0d959dab41457692a5e2041bd9b757a119e3f # 3.2.1
+        env:
+          # Composer blocks versions with security advisories, so the lowest TYPO3 version would be the latest one
+          COMPOSER_POLICY_ADVISORIES_BLOCK: ${{ matrix.dependencies == 'lowest' && '0' || '1' }}
         with:
           dependency-versions: ${{ matrix.dependencies }}
 

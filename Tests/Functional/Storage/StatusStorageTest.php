@@ -14,7 +14,6 @@ namespace Sbrodesser\UpdateStatus\Tests\Functional\Storage;
 use PHPUnit\Framework\Attributes\Test;
 use Sbrodesser\UpdateStatus\Storage\StatusStorage;
 use TYPO3\CMS\Core\Registry;
-use TYPO3\CMS\Core\Serializer\DenyListDeserializer;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 final class StatusStorageTest extends FunctionalTestCase
@@ -37,8 +36,9 @@ final class StatusStorageTest extends FunctionalTestCase
             1764500000
         );
 
-        // fresh instances read from the database instead of the registry's runtime cache
-        $registry = new Registry($this->get(DenyListDeserializer::class));
+        // read from the database instead of the registry's runtime cache; its constructor differs between TYPO3 versions
+        $registry = clone $this->get(Registry::class);
+        (new \ReflectionProperty(Registry::class, 'loadedNamespaces'))->setValue($registry, []);
         $subject = new StatusStorage($registry);
 
         self::assertSame('14.3', $subject->getMajorVersion('14')?->ltsVersion);
