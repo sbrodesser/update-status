@@ -16,6 +16,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Sbrodesser\UpdateStatus\Domain\Dto\SecurityReleaseCheck;
 use Sbrodesser\UpdateStatus\Storage\StatusStorage;
 use Sbrodesser\UpdateStatus\Tests\Unit\Fixtures\TestDataTrait;
+use TYPO3\CMS\Core\Registry;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class StatusStorageTest extends UnitTestCase
@@ -87,8 +88,8 @@ final class StatusStorageTest extends UnitTestCase
         $subject = new StatusStorage($this->createInMemoryRegistry());
         $check = new SecurityReleaseCheck('13', '13.4.41', $securityVersion);
 
-        self::assertTrue($subject->setSecurityReleaseCheck($check));
-        self::assertFalse($subject->setSecurityReleaseCheck($check));
+        $subject->setSecurityReleaseCheck($check);
+
         self::assertEquals($check, $subject->getSecurityReleaseCheck());
     }
 
@@ -111,6 +112,63 @@ final class StatusStorageTest extends UnitTestCase
         $this->registryEntries['update_status']['securityReleaseCheck'] = $invalidCheck;
 
         self::assertNull($subject->getSecurityReleaseCheck());
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(StatusStorage, string): void}>
+     */
+    public static function pageCacheDataProvider(): iterable
+    {
+        yield 'major versions' => [static function (StatusStorage $storage, string $version): void {
+            $storage->setMajorVersions([['version' => $version, 'maintained_until' => '2029-06-30T00:00:00+02:00']], 1796299200);
+        }];
+        yield 'latest releases' => [static function (StatusStorage $storage, string $version): void {
+            $storage->setLatestReleases([$version => ['version' => $version . '.4.1', 'date' => '2026-11-17T10:55:22+01:00']], '14.3.12', 1796299200);
+        }];
+        yield 'installed version' => [static function (StatusStorage $storage, string $version): void {
+            $storage->setLatestReleases([], $version . '.4.1', 1796299200);
+        }];
+        yield 'security release' => [static function (StatusStorage $storage, string $version): void {
+            $storage->setSecurityReleaseCheck(new SecurityReleaseCheck($version, $version . '.4.1', null));
+        }];
+    }
+
+    /**
+     * @param \Closure(StatusStorage, string): void $store
+     */
+    #[Test]
+    #[DataProvider('pageCacheDataProvider')]
+    public function pageCacheIsOutdatedAfterChangesUntilItIsFlushed(\Closure $store): void
+    {
+        $subject = new StatusStorage($this->createInMemoryRegistry());
+        self::assertFalse($subject->isPageCacheOutdated());
+
+        $store($subject, '13');
+        self::assertTrue($subject->isPageCacheOutdated());
+
+        $subject->markPageCacheAsFlushed();
+        $store($subject, '13');
+        self::assertFalse($subject->isPageCacheOutdated());
+
+        $store($subject, '14');
+        self::assertTrue($subject->isPageCacheOutdated());
+    }
+
+    /**
+     * So the flush is not lost if the process is terminated directly after storing the data.
+     */
+    #[Test]
+    public function pageCacheIsMarkedAsOutdatedBeforeTheDataIsStored(): void
+    {
+        $storedKeys = [];
+        $registry = self::createStub(Registry::class);
+        $registry->method('set')->willReturnCallback(static function (string $namespace, string $key) use (&$storedKeys): void {
+            $storedKeys[] = $key;
+        });
+
+        (new StatusStorage($registry))->setMajorVersions([['version' => '14']], 1796299200);
+
+        self::assertSame(['pageCacheOutdated', 'majorVersions', 'majorVersionsFetchedAt'], $storedKeys);
     }
 
     /**

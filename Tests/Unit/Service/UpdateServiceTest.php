@@ -294,6 +294,49 @@ final class UpdateServiceTest extends UnitTestCase
     }
 
     #[Test]
+    public function failedFlushOfThePageCacheIsRepeatedByTheNextRun(): void
+    {
+        $cacheManager = $this->mockCacheManager();
+        $this->storeCurrentData('14.3.12', releaseAge: 86400);
+        $this->apiClient->method('fetchLatestRelease')->willReturnCallback($this->releaseOf14('14.3.13'));
+        $flushes = 0;
+        $cacheManager->expects($this->exactly(2))->method('flushCachesInGroupByTag')->willReturnCallback(
+            static function () use (&$flushes): void {
+                if (++$flushes === 1) {
+                    throw new \RuntimeException('Cache backend not available', 1798200001);
+                }
+            }
+        );
+        $subject = $this->createSubject('14.3.12');
+
+        try {
+            $subject->update();
+            self::fail('RuntimeException expected');
+        } catch (\RuntimeException $exception) {
+            self::assertSame(1798200001, $exception->getCode());
+        }
+
+        self::assertSame(UpdateResult::Current, $subject->update());
+        self::assertSame(UpdateResult::Current, $subject->update());
+    }
+
+    #[Test]
+    public function lockIsReleasedIfFlushingThePageCacheFails(): void
+    {
+        $this->storeCurrentData('14.3.12', releaseAge: 86400);
+        $this->apiClient->method('fetchLatestRelease')->willReturnCallback($this->releaseOf14('14.3.13'));
+        $this->cacheManager->method('flushCachesInGroupByTag')->willThrowException(new \RuntimeException('Cache backend not available', 1798200001));
+        $locker = $this->createMock(LockingStrategyInterface::class);
+        $locker->method('acquire')->willReturn(true);
+        $locker->expects($this->once())->method('release');
+        $lockFactory = self::createStub(LockFactory::class);
+        $lockFactory->method('createLocker')->willReturn($locker);
+        $this->expectExceptionCode(1798200001);
+
+        $this->createSubject('14.3.12', $lockFactory)->update();
+    }
+
+    #[Test]
     public function failedUpdateKeepsStoredDataAndWaitsForRetryInterval(): void
     {
         $apiClient = $this->mockApiClient();
@@ -834,6 +877,33 @@ final class UpdateServiceTest extends UnitTestCase
         self::assertSame(strtotime(self::NOW) - 5, $this->storage->getLastErrorAt());
     }
 
+    /**
+     * The error is set during the requests, see errorTimeIsSetDuringTheRequestsAndResetAfterSuccess().
+     */
+    #[Test]
+    public function errorOfARunningForcedUpdateIsKeptWhileDataIsCurrent(): void
+    {
+        $this->storeCurrentData('14.3.12');
+        $this->storage->startAttempt(strtotime(self::NOW) - 5);
+        $locker = self::createStub(LockingStrategyInterface::class);
+        $locker->method('acquire')->willReturn(false);
+        $lockFactory = self::createStub(LockFactory::class);
+        $lockFactory->method('createLocker')->willReturn($locker);
+
+        self::assertSame(UpdateResult::Locked, $this->createSubject('14.3.12', $lockFactory)->update());
+        self::assertSame(strtotime(self::NOW) - 5, $this->storage->getLastErrorAt());
+    }
+
+    #[Test]
+    public function noLockIsNeededWhileDataIsCurrent(): void
+    {
+        $this->storeCurrentData('14.3.12');
+        $lockFactory = $this->createMock(LockFactory::class);
+        $lockFactory->expects($this->never())->method('createLocker');
+
+        self::assertSame(UpdateResult::Current, $this->createSubject('14.3.12', $lockFactory)->update());
+    }
+
     #[Test]
     public function latestReleasesAreFetchedForTenMajorVersionsAtMost(): void
     {
@@ -1018,6 +1088,7 @@ final class UpdateServiceTest extends UnitTestCase
         $this->storage->setMajorVersions($this->majorVersionsFixture(), $now - $majorAge);
         $latestReleases = ['14' => $this->releaseFixture('14.3.12', $latestType)];
         $this->storage->setLatestReleases($latestReleases, $installedVersion, $now - $releaseAge, $includesSupportedVersions);
+        $this->storage->markPageCacheAsFlushed();
     }
 
     /**

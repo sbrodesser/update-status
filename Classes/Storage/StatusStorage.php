@@ -31,6 +31,7 @@ readonly class StatusStorage
     private const LAST_ERROR_AT = 'lastErrorAt';
     private const LAST_ERROR_MESSAGE = 'lastErrorMessage';
     private const SECURITY_RELEASE_CHECK = 'securityReleaseCheck';
+    private const PAGE_CACHE_OUTDATED = 'pageCacheOutdated';
 
     public function __construct(
         private Registry $registry,
@@ -38,13 +39,11 @@ readonly class StatusStorage
 
     /**
      * @param list<array<mixed>> $majorVersions Data for MajorVersionData::fromArray()
-     * @return bool Whether the stored major versions changed
      */
-    public function setMajorVersions(array $majorVersions, int $fetchedAt): bool
+    public function setMajorVersions(array $majorVersions, int $fetchedAt): void
     {
-        $changed = $this->set(self::MAJOR_VERSIONS, $majorVersions);
+        $this->setPageData(self::MAJOR_VERSIONS, $majorVersions);
         $this->set(self::MAJOR_VERSIONS_FETCHED_AT, $fetchedAt);
-        return $changed;
     }
 
     /**
@@ -83,19 +82,17 @@ readonly class StatusStorage
 
     /**
      * @param array<array-key, array<mixed>> $latestReleases Data for Release::fromArray() by major version key (numeric keys become int)
-     * @return bool Whether the stored latest releases or the installed release changed
      */
     public function setLatestReleases(
         array $latestReleases,
         string $installedVersion,
         int $fetchedAt,
         bool $includesSupportedVersions = false,
-    ): bool {
-        $releasesChanged = $this->set(self::LATEST_RELEASES, $latestReleases);
-        $installedReleaseChanged = $this->set(self::INSTALLED_RELEASE, ['version' => $installedVersion]);
+    ): void {
+        $this->setPageData(self::LATEST_RELEASES, $latestReleases);
+        $this->setPageData(self::INSTALLED_RELEASE, ['version' => $installedVersion]);
         $this->set(self::INCLUDES_SUPPORTED_VERSIONS, $includesSupportedVersions);
         $this->set(self::LATEST_RELEASES_FETCHED_AT, $fetchedAt);
-        return $releasesChanged || $installedReleaseChanged;
     }
 
     /**
@@ -144,12 +141,9 @@ readonly class StatusStorage
         return ($installedRelease['version'] ?? null) === $version;
     }
 
-    /**
-     * @return bool Whether the stored check changed
-     */
-    public function setSecurityReleaseCheck(SecurityReleaseCheck $check): bool
+    public function setSecurityReleaseCheck(SecurityReleaseCheck $check): void
     {
-        return $this->set(self::SECURITY_RELEASE_CHECK, $check->toArray());
+        $this->setPageData(self::SECURITY_RELEASE_CHECK, $check->toArray());
     }
 
     public function getSecurityReleaseCheck(): ?SecurityReleaseCheck
@@ -163,6 +157,19 @@ readonly class StatusStorage
         } catch (\InvalidArgumentException) {
             return null;
         }
+    }
+
+    /**
+     * Whether data that pages can show changed since the last flush of their cache.
+     */
+    public function isPageCacheOutdated(): bool
+    {
+        return $this->getBool(self::PAGE_CACHE_OUTDATED);
+    }
+
+    public function markPageCacheAsFlushed(): void
+    {
+        $this->set(self::PAGE_CACHE_OUTDATED, false);
     }
 
     /**
@@ -203,13 +210,19 @@ readonly class StatusStorage
     }
 
     /**
-     * @return bool Whether the value differs from the stored one
+     * Marks the page cache as outdated first, so the flush is not lost if the process is terminated afterwards.
      */
-    private function set(string $key, mixed $value): bool
+    private function setPageData(string $key, mixed $value): void
     {
-        $changed = $this->registry->get(self::REGISTRY_NAMESPACE, $key) !== $value;
+        if ($this->registry->get(self::REGISTRY_NAMESPACE, $key) !== $value) {
+            $this->set(self::PAGE_CACHE_OUTDATED, true);
+        }
+        $this->set($key, $value);
+    }
+
+    private function set(string $key, mixed $value): void
+    {
         $this->registry->set(self::REGISTRY_NAMESPACE, $key, $value);
-        return $changed;
     }
 
     /**

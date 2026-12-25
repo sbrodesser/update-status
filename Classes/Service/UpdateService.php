@@ -65,60 +65,85 @@ readonly class UpdateService
     {
         $now = $this->now();
         $updateMajorVersions = $force || $this->isMajorVersionDataStale($now);
-        if (!$updateMajorVersions && !$this->isReleaseDataStale($now)) {
-            // e.g. after a failed update with --force
-            if ($this->storage->getLastErrorAt() > 0) {
-                $this->storage->clearError();
-            }
+        $isCurrent = !$updateMajorVersions && !$this->isReleaseDataStale($now);
+        if ($isCurrent && $this->storage->getLastErrorAt() === 0 && !$this->storage->isPageCacheOutdated()) {
             return UpdateResult::Current;
         }
 
-        // Acquired before checking the retry interval, as a running update is stored as failed until it succeeds
+        // Acquired before using the stored error, as a running update is stored as failed until it succeeds
         $locker = $this->acquireLock();
         if (!$locker instanceof LockingStrategyInterface) {
             return UpdateResult::Locked;
         }
 
-        $startedAt = microtime(true);
-        $majorVersionsChanged = false;
-        $releasesChanged = false;
         try {
+            if ($isCurrent) {
+                // e.g. after a failed update with --force
+                $this->storage->clearError();
+                return UpdateResult::Current;
+            }
             if (!$force && $this->isWaitingForRetry($now)) {
                 return UpdateResult::WaitingForRetry;
             }
-            $this->storage->startAttempt($now->getTimestamp());
+            $this->fetchData($updateMajorVersions, $now);
+            return UpdateResult::Updated;
+        } finally {
+            try {
+                $this->flushOutdatedPageCache();
+            } finally {
+                $locker->release();
+            }
+        }
+    }
+
+    /**
+     * @throws ApiException
+     */
+    private function fetchData(bool $updateMajorVersions, \DateTimeImmutable $now): void
+    {
+        $startedAt = microtime(true);
+        $this->storage->startAttempt($now->getTimestamp());
+        try {
             // The installed major version comes first, so no error of the other requests hides an available update
             $installedRelease = null;
             $error = null;
             try {
                 $installedRelease = $this->requestLatestRelease($this->installedMajorKey());
-                $releasesChanged = $installedRelease instanceof Release && $this->storeInstalledRelease($installedRelease, $now);
-                $releasesChanged = $this->fetchLatestSecurityRelease($startedAt) || $releasesChanged;
+                if ($installedRelease instanceof Release) {
+                    $this->storeInstalledRelease($installedRelease, $now);
+                }
+                $this->fetchLatestSecurityRelease($startedAt);
             } catch (ApiException $exception) {
                 $error = $exception;
             }
-            try {
-                $majorVersionsChanged = $updateMajorVersions && $this->fetchMajorVersions($now, $startedAt);
-            } catch (ApiException $exception) {
-                $error ??= $exception;
+            if ($updateMajorVersions) {
+                try {
+                    $this->fetchMajorVersions($now, $startedAt);
+                } catch (ApiException $exception) {
+                    $error ??= $exception;
+                }
             }
             if ($error instanceof ApiException) {
                 throw $error;
             }
-            $releasesChanged = $this->fetchLatestReleases($installedRelease, $now, $startedAt) || $releasesChanged;
+            $this->fetchLatestReleases($installedRelease, $now, $startedAt);
             $this->storage->clearError();
-            return UpdateResult::Updated;
         } catch (ApiException $exception) {
             $this->storage->setLastErrorMessage($this->shortenErrorMessage($exception->getMessage()));
             $logContext = ['message' => $exception->getMessage(), 'exception' => $exception];
             $this->logger->warning('Updating TYPO3 release data failed: {message}', $logContext);
             throw $exception;
-        } finally {
-            $locker->release();
-            // Data can be stored even if one of the requests failed
-            if ($majorVersionsChanged || $releasesChanged) {
-                $this->cacheManager->flushCachesInGroupByTag('pages', VersionService::CACHE_TAG);
-            }
+        }
+    }
+
+    /**
+     * Data can be stored even if one of the requests failed. A failed flush is repeated by the next run.
+     */
+    private function flushOutdatedPageCache(): void
+    {
+        if ($this->storage->isPageCacheOutdated()) {
+            $this->cacheManager->flushCachesInGroupByTag('pages', VersionService::CACHE_TAG);
+            $this->storage->markPageCacheAsFlushed();
         }
     }
 
@@ -147,10 +172,9 @@ readonly class UpdateService
     }
 
     /**
-     * @return bool Whether the stored major versions changed
      * @throws ApiException
      */
-    private function fetchMajorVersions(\DateTimeImmutable $now, float $startedAt): bool
+    private function fetchMajorVersions(\DateTimeImmutable $now, float $startedAt): void
     {
         $this->assertWithinMaxDuration($startedAt);
         $rawMajorVersions = $this->apiClient->fetchMajorVersions();
@@ -166,7 +190,7 @@ readonly class UpdateService
             }
             $majorVersions[$majorVersion->key] = $majorVersion->toArray();
         }
-        return $this->storage->setMajorVersions(array_values($majorVersions), $now->getTimestamp());
+        $this->storage->setMajorVersions(array_values($majorVersions), $now->getTimestamp());
     }
 
     /**
@@ -186,24 +210,21 @@ readonly class UpdateService
     /**
      * Stored without "includesSupportedVersions", so the releases of the other major versions are fetched by the next
      * run if their requests fail. Until then, their stored releases are kept.
-     *
-     * @return bool Whether the stored releases changed
      */
-    private function storeInstalledRelease(Release $release, \DateTimeImmutable $now): bool
+    private function storeInstalledRelease(Release $release, \DateTimeImmutable $now): void
     {
         $latestReleases = $this->settings->fetchSupportedVersions
             ? array_map(static fn(Release $storedRelease): array => $storedRelease->toArray(), $this->storage->getLatestReleases())
             : [];
         $latestReleases[$this->installedMajorKey()] = $release->toArray();
-        return $this->storage->setLatestReleases($latestReleases, $this->typo3Version->getVersion(), $now->getTimestamp());
+        $this->storage->setLatestReleases($latestReleases, $this->typo3Version->getVersion(), $now->getTimestamp());
     }
 
     /**
      * @param Release|ReleaseNotFoundException|null $installedRelease Result of the request for the installed major version
-     * @return bool Whether the stored releases changed
      * @throws ApiException
      */
-    private function fetchLatestReleases(Release|ReleaseNotFoundException|null $installedRelease, \DateTimeImmutable $now, float $startedAt): bool
+    private function fetchLatestReleases(Release|ReleaseNotFoundException|null $installedRelease, \DateTimeImmutable $now, float $startedAt): void
     {
         $ltsMajorVersions = $this->storedLtsMajorVersions();
         $latestReleases = $this->storedReleasesOfUnsupportedVersions($ltsMajorVersions, $now);
@@ -229,7 +250,7 @@ readonly class UpdateService
         $this->assertLatestReleaseEndpointExists($majorVersionKeys, $notFoundMajorVersionKeys);
         array_walk($notFoundMajorVersionKeys, $this->assertNoStoredRelease(...));
 
-        return $this->storage->setLatestReleases(
+        $this->storage->setLatestReleases(
             $latestReleases,
             $this->typo3Version->getVersion(),
             $now->getTimestamp(),
@@ -241,14 +262,13 @@ readonly class UpdateService
      * Only needed for an update of the installed version that is not a security release itself, and only once per
      * latest release. Fetching all releases instead would transfer far more data every day.
      *
-     * @return bool Whether the stored check changed
      * @throws ApiException
      */
-    private function fetchLatestSecurityRelease(float $startedAt): bool
+    private function fetchLatestSecurityRelease(float $startedAt): void
     {
         $latestRelease = $this->latestReleaseWithoutSecurityCheck();
         if (!$latestRelease instanceof Release) {
-            return false;
+            return;
         }
         $majorVersionKey = $this->installedMajorKey();
         $this->assertWithinMaxDuration($startedAt);
@@ -260,7 +280,7 @@ readonly class UpdateService
         }
         $securityVersion = $rawRelease !== null ? $this->createRelease($rawRelease, $majorVersionKey)->version : null;
 
-        return $this->storage->setSecurityReleaseCheck(new SecurityReleaseCheck($majorVersionKey, $latestRelease->version, $securityVersion));
+        $this->storage->setSecurityReleaseCheck(new SecurityReleaseCheck($majorVersionKey, $latestRelease->version, $securityVersion));
     }
 
     /**
