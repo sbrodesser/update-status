@@ -13,7 +13,7 @@ namespace Sbrodesser\UpdateStatus\Domain\Dto;
 
 /**
  * The latest security release of a major version, fetched while $latestVersion was its latest release.
- * It is only needed if an update without security fixes is available, and only changes with a new latest release.
+ * It is only needed if an update is available that is not a security release itself.
  *
  * @internal
  */

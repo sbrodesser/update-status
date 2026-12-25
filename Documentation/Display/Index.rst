@@ -28,37 +28,52 @@ Update status
         -   Meaning
     *   -   ..  image:: /Images/StateUpToDate.png
                 :alt: Green icon: Up to date, followed by an info icon
-                :width: 108px
+                :width: 109px
         -   The latest release is installed and the version has regular
             support. :ref:`Details <status-up-to-date>`. The info icon
             shows the :ref:`time of the last check <display-last-check>`.
     *   -   ..  image:: /Images/StateOutdated.png
-                :alt: Red icon: Update 14.3.13 available
-                :width: 182px
+                :alt: Red icon: Update 14.3.13 available, with info icon
+                :width: 197px
         -   A newer release of the installed major version with
             :ref:`security fixes <status-security-updates>` is available, or
-            it is unknown whether it contains any.
+            it is unknown whether it contains any. The info icon tells which of
+            them applies.
     *   -   ..  image:: /Images/StateOutdatedWithoutSecurityFixes.png
-                :alt: Orange icon: Update 14.3.13 available
-                :width: 182px
+                :alt: Orange icon: Update 14.3.13 available, with info icon
+                :width: 197px
         -   Newer releases of the installed major version are available, but
-            none of them contains :ref:`security fixes
+            none of them is listed as a :ref:`security release
             <status-security-updates>`.
     *   -   ..  image:: /Images/StateUnknown.png
                 :alt: Orange icon: Update status unknown
                 :width: 333px
-        -   No update was known at the last successful check, but that is
-            :ref:`too long ago <status-up-to-date>`.
+        -   The last successful check is :ref:`too long ago
+            <status-up-to-date>`, and no missing security fixes were known then.
+            If an update was already available, an info icon shows it.
 
 ..  _display-last-check:
 
-New releases appear :ref:`with a delay <status-delay>`. "Up to date" with the
-info icon therefore shows the time of the last successful request in a tooltip,
-on hover, on touch or with the keyboard:
+New releases appear :ref:`with a delay <status-delay>`. "Up to date" and "Update
+… available" with the info icon therefore show the time of the last successful
+request in a tooltip, on hover, on touch or with the keyboard:
 
 ..  figure:: /Images/UpToDateTooltip.png
     :alt: Tooltip of the info icon with date and time of the last check
     :width: 486px
+
+If an update is available, the tooltip also tells whether it contains security
+fixes. This includes all releases since the installed one, see
+:ref:`status-security-updates`:
+
+*   **Red:** "This update contains security fixes."
+*   **Orange:** "This update contains bug fixes."
+*   **Red, until the check succeeds:** "It could not be checked yet whether this
+    update contains security fixes."
+
+..  figure:: /Images/UpdateTooltip.png
+    :alt: Tooltip of an update: security fixes and time of the last check
+    :width: 500px
 
 Development versions such as `15.0.0-dev` have no status. Dates are shown in
 the format of the backend user's language, e.g. "Apr 30, 2030" in English or
@@ -85,7 +100,7 @@ The days count until the installation stops receiving free updates, see
         -   Meaning
     *   -   ..  image:: /Images/StateSupport.png
                 :alt: Green icon: 933 days of updates
-                :width: 154px
+                :width: 153px
         -   The installed version has regular support.
     *   -   ..  image:: /Images/StateSupportEnding.png
                 :alt: Orange icon: 60 days of updates
@@ -152,14 +167,17 @@ the system information dropdown shows:
     doesn't mark entries. Without regular support, the latest release has no
     mark.
 *   **Last check:** the time of the last successful request. Only shown together
-    with "Up to date".
+    with "Up to date" or an available update.
 *   **Support:** the remaining days, marked as a warning from 90 days, and the
     end of ELTS after the end of regular support. Not shown if the latest
     release is unknown.
 *   An error message if an update with security fixes is available, or if it is
     unknown whether it contains any.
-*   A warning if only an update without security fixes is available, or if the
-    update status is unknown.
+*   A warning if only an update without security fixes is available.
+*   Both messages also tell whether the update contains security fixes, like the
+    tooltip in the header.
+*   A warning if the update status is unknown, with the update that was already
+    available at the last check, if any.
 *   An error message after the end of ELTS, or of regular support without ELTS,
     and for superseded sprint releases.
 *   A warning as long as no data has been fetched, or if the latest release is

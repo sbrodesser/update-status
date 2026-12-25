@@ -78,10 +78,9 @@ final readonly class InstalledVersionStatus
     {
         return match (true) {
             $this->isUpToDate() === null => ReleaseState::Unknown,
-            $this->isUpToDate() === false => $this->isMissingSecurityFixes === false
-                ? ReleaseState::OutdatedWithoutSecurityFixes
-                : ReleaseState::Outdated,
+            $this->isUpToDate() === false && $this->isMissingSecurityFixes !== false => ReleaseState::Outdated,
             $this->outdatedCheckAt instanceof \DateTimeImmutable => ReleaseState::Unverified,
+            $this->isUpToDate() === false => ReleaseState::OutdatedWithoutSecurityFixes,
             $this->hasSecuritySupport() === false => ReleaseState::UpToDateWithoutSupport,
             default => ReleaseState::UpToDate,
         };

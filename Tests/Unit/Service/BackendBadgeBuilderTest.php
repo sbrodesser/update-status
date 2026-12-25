@@ -28,11 +28,25 @@ final class BackendBadgeBuilderTest extends UnitTestCase
     {
         $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($this->createStatus('14.3.11', 900));
 
-        self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'danger']], $badges);
+        self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'danger', 'tooltip' => "status.securityFixesUnknown\nstatus.lastFetch 24.12.2026 14:00"]], $badges);
     }
 
+    /**
+     * @return iterable<string, array{bool|null, string, string}>
+     */
+    public static function securityFixesDataProvider(): iterable
+    {
+        yield 'with security fixes' => [true, 'danger', 'status.withSecurityFixes'];
+        yield 'without security fixes' => [false, 'warning', 'status.withBugFixes'];
+        yield 'not checked yet' => [null, 'danger', 'status.securityFixesUnknown'];
+    }
+
+    /**
+     * The color alone doesn't tell why the update is important.
+     */
     #[Test]
-    public function updateWithoutSecurityFixesGetsOrangeBadge(): void
+    #[DataProvider('securityFixesDataProvider')]
+    public function updateBadgeTellsWhetherSecurityFixesAreMissing(?bool $isMissingSecurityFixes, string $expectedState, string $expectedTooltip): void
     {
         $status = new InstalledVersionStatus(
             '14.3.11',
@@ -40,12 +54,51 @@ final class BackendBadgeBuilderTest extends UnitTestCase
             new Release('14.3.12', new \DateTimeImmutable('2026-11-17')),
             null,
             900,
-            isMissingSecurityFixes: false,
+            isMissingSecurityFixes: $isMissingSecurityFixes,
+            releasesFetchedAt: new \DateTimeImmutable('2026-12-24 14:00:00'),
         );
 
         $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($status);
 
-        self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'warning']], $badges);
+        self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => $expectedState, 'tooltip' => $expectedTooltip . "\nstatus.lastFetch 24.12.2026 14:00"]], $badges);
+    }
+
+    #[Test]
+    public function updateBadgeHasNoTimeWithoutKnownTimeOfTheLastFetch(): void
+    {
+        $status = new InstalledVersionStatus('14.3.11', '14', new Release('14.3.12', new \DateTimeImmutable('2026-11-17')), null, 900);
+
+        $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($status);
+
+        self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'danger', 'tooltip' => 'status.securityFixesUnknown']], $badges);
+    }
+
+    /**
+     * The same warning as without a known update, as a security release can have been published since then in both cases.
+     */
+    #[Test]
+    public function updateWithoutSecurityFixesIsReplacedByWarningIfDataIsOutdated(): void
+    {
+        $lastCheck = new \DateTimeImmutable('2026-11-20 12:00:00');
+        $release = new Release('14.3.12', new \DateTimeImmutable('2026-11-17'));
+        $status = new InstalledVersionStatus(
+            '14.3.11',
+            '14',
+            $release,
+            null,
+            900,
+            outdatedCheckAt: $lastCheck,
+            isMissingSecurityFixes: false,
+            releasesFetchedAt: $lastCheck,
+        );
+
+        $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($status);
+
+        self::assertSame([[
+            'text' => 'status.unknown 20.11.2026',
+            'state' => 'warning',
+            'tooltip' => 'status.outdated 14.3.12',
+        ]], $badges);
     }
 
     #[Test]
@@ -94,7 +147,7 @@ final class BackendBadgeBuilderTest extends UnitTestCase
     {
         $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($this->createStatus('14.3.11', -1, 900));
 
-        self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'danger']], $badges);
+        self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'danger', 'tooltip' => "status.securityFixesUnknown\nstatus.lastFetch 24.12.2026 14:00"]], $badges);
     }
 
     #[Test]
@@ -121,7 +174,7 @@ final class BackendBadgeBuilderTest extends UnitTestCase
     {
         $badges = $this->createSubject(new ExtensionSettings())->build($this->createStatus('14.2.0', null));
 
-        self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'danger']], $badges);
+        self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'danger', 'tooltip' => "status.securityFixesUnknown\nstatus.lastFetch 24.12.2026 14:00"]], $badges);
     }
 
     #[Test]
@@ -135,13 +188,13 @@ final class BackendBadgeBuilderTest extends UnitTestCase
     }
 
     #[Test]
-    public function updateIsStillShownIfDataIsOutdated(): void
+    public function updateThatCanContainSecurityFixesIsStillShownIfDataIsOutdated(): void
     {
         $status = $this->createStatus('14.3.11', 900, lastCheck: new \DateTimeImmutable('2026-11-20 12:00:00'));
 
         $badges = $this->createSubject(new ExtensionSettings(showRemainingDays: false))->build($status);
 
-        self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'danger']], $badges);
+        self::assertSame([['text' => 'status.outdated 14.3.12', 'state' => 'danger', 'tooltip' => "status.securityFixesUnknown\nstatus.lastFetch 20.11.2026 12:00"]], $badges);
     }
 
     private function createStatus(

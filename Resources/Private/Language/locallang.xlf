@@ -16,6 +16,15 @@
 			<trans-unit id="status.outdated" resname="status.outdated">
 				<source>Update %s available</source>
 			</trans-unit>
+			<trans-unit id="status.withSecurityFixes" resname="status.withSecurityFixes">
+				<source>This update contains security fixes.</source>
+			</trans-unit>
+			<trans-unit id="status.withBugFixes" resname="status.withBugFixes">
+				<source>This update contains bug fixes.</source>
+			</trans-unit>
+			<trans-unit id="status.securityFixesUnknown" resname="status.securityFixesUnknown">
+				<source>It could not be checked yet whether this update contains security fixes.</source>
+			</trans-unit>
 			<trans-unit id="status.unknown" resname="status.unknown">
 				<source>Update status unknown, last check: %s</source>
 			</trans-unit>

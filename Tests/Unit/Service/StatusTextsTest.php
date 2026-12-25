@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Sbrodesser\UpdateStatus\Tests\Unit\Service;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Sbrodesser\UpdateStatus\Configuration\ExtensionSettings;
 use Sbrodesser\UpdateStatus\Domain\Dto\InstalledVersionStatus;
@@ -36,6 +37,26 @@ final class StatusTextsTest extends UnitTestCase
         self::assertSame('status.eltsAvailable 30.06.2032', $subject->eltsText($status));
         self::assertSame('status.unknown 20.11.2026', $subject->unknownText($status));
         self::assertSame('status.noSecuritySupport 14', $subject->noSecuritySupportText($status));
+    }
+
+    /**
+     * @return iterable<string, array{bool|null, string}>
+     */
+    public static function securityFixesDataProvider(): iterable
+    {
+        yield 'missing' => [true, 'status.withSecurityFixes'];
+        yield 'not missing' => [false, 'status.withBugFixes'];
+        yield 'unknown' => [null, 'status.securityFixesUnknown'];
+    }
+
+    #[Test]
+    #[DataProvider('securityFixesDataProvider')]
+    public function securityFixesOfTheUpdateAreDescribed(?bool $isMissingSecurityFixes, string $expected): void
+    {
+        $release = new Release('14.3.12', new \DateTimeImmutable('2026-11-17'));
+        $status = new InstalledVersionStatus('14.3.11', '14', $release, null, 900, isMissingSecurityFixes: $isMissingSecurityFixes);
+
+        self::assertSame($expected, $this->createSubject(new ExtensionSettings())->securityFixesText($status));
     }
 
     #[Test]

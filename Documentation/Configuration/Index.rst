@@ -91,7 +91,11 @@ interpreted. Texts with more than 200 characters are ignored.
     :type: string
     :default: (empty)
 
-    Replaces "Update %s available". `%s` is the latest release.
+    Replaces "Update %s available". `%s` is the latest release. Whether the
+    update contains security fixes and the time of the last successful request
+    are always shown as well: in the header as a :ref:`tooltip
+    <display-last-check>`, in the dropdown below the text and as a separate
+    entry.
 
 ..  confval:: remainingDaysText
     :name: remaining-days-text

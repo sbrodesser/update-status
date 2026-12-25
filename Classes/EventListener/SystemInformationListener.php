@@ -79,22 +79,27 @@ final readonly class SystemInformationListener
         };
         $value = $status->latestRelease->version . ($text !== null ? ' – ' . $text : '');
         $toolbarItem->addSystemInformation($this->labelService->labelReference('dropdown.latestRelease'), $value, $icon, $informationStatus);
-        if ($status->releaseState() === ReleaseState::UpToDate) {
+        if (in_array($status->releaseState(), [ReleaseState::UpToDate, ReleaseState::Outdated, ReleaseState::OutdatedWithoutSecurityFixes], true)) {
             $this->addLastFetchEntry($toolbarItem, $status);
         }
         // Without any message, the core states that the system is fully operational
-        $message = match ($status->releaseState()) {
-            ReleaseState::Unverified => $this->texts->unknownText($status),
-            ReleaseState::Outdated, ReleaseState::OutdatedWithoutSecurityFixes => $this->texts->outdatedText($status),
-            default => null,
+        $messageLines = match ($status->releaseState()) {
+            ReleaseState::Unverified => $status->isUpToDate() === false
+                ? [$this->texts->unknownText($status), $this->texts->outdatedText($status)]
+                : [$this->texts->unknownText($status)],
+            ReleaseState::Outdated, ReleaseState::OutdatedWithoutSecurityFixes => [
+                $this->texts->outdatedText($status),
+                $this->texts->securityFixesText($status),
+            ],
+            default => [],
         };
-        if ($message !== null) {
-            $toolbarItem->addSystemMessage(htmlspecialchars($message), $informationStatus);
+        if ($messageLines !== []) {
+            $toolbarItem->addSystemMessage(implode('<br>', array_map(htmlspecialchars(...), $messageLines)), $informationStatus);
         }
     }
 
     /**
-     * A release may have been published since the last request, so "up to date" is only true as of this time.
+     * A release may have been published since the last request, so the status is only true as of this time.
      */
     private function addLastFetchEntry(SystemInformationToolbarItem $toolbarItem, InstalledVersionStatus $status): void
     {

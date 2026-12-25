@@ -84,8 +84,20 @@ function createTooltipButton({ text, tooltip }) {
       Popover.hide(button);
     }
   });
+  button.addEventListener('inserted.bs.popover', () => styleTooltip(button));
   Popover.popover(button);
   return button;
+}
+
+/**
+ * The core limits popovers to 276px, which breaks even short sentences. Line breaks separate the sentences.
+ */
+function styleTooltip(button) {
+  const tooltip = document.getElementById(button.getAttribute('aria-describedby'));
+  if (tooltip) {
+    tooltip.style.maxWidth = 'min(400px, 100vw - 1rem)';
+    tooltip.style.whiteSpace = 'pre-line';
+  }
 }
 
 /**

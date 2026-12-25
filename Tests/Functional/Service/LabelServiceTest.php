@@ -37,6 +37,24 @@ final class LabelServiceTest extends FunctionalTestCase
         ];
         yield 'time of the last fetch' => ['status.lastFetchTime', null, '%1$s at %2$s', '%1$s um %2$s Uhr'];
         yield 'outdated' => ['status.outdated', '14.3.12', 'Update 14.3.12 available', 'Update 14.3.12 verfügbar'];
+        yield 'with security fixes' => [
+            'status.withSecurityFixes',
+            null,
+            'This update contains security fixes.',
+            'Dieses Update schließt Sicherheitslücken.',
+        ];
+        yield 'without security fixes' => [
+            'status.withBugFixes',
+            null,
+            'This update contains bug fixes.',
+            'Dieses Update behebt Fehler.',
+        ];
+        yield 'security fixes unknown' => [
+            'status.securityFixesUnknown',
+            null,
+            'It could not be checked yet whether this update contains security fixes.',
+            'Ob dieses Update Sicherheitslücken schließt, konnte noch nicht geprüft werden.',
+        ];
         yield 'unknown' => [
             'status.unknown',
             '2026-11-20',

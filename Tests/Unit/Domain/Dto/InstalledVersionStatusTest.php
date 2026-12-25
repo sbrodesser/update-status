@@ -87,6 +87,25 @@ final class InstalledVersionStatusTest extends UnitTestCase
     }
 
     /**
+     * A security release can have been published since the last check, just as if the installed version was up to date.
+     */
+    #[Test]
+    public function updateWithoutSecurityFixesIsUnverifiedIfDataIsTooOld(): void
+    {
+        $status = new InstalledVersionStatus(
+            '14.3.11',
+            '14',
+            new Release('14.3.12', new \DateTimeImmutable('2026-11-17')),
+            null,
+            10,
+            outdatedCheckAt: new \DateTimeImmutable('2026-11-20'),
+            isMissingSecurityFixes: false,
+        );
+
+        self::assertSame(ReleaseState::Unverified, $status->releaseState());
+    }
+
+    /**
      * @return iterable<string, array{string, string|null, int|null, bool, bool, ReleaseState}>
      */
     public static function releaseStateDataProvider(): iterable

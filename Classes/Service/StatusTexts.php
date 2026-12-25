@@ -57,6 +57,20 @@ readonly class StatusTexts
         return $this->labelService->format('status.outdated', $this->settings->outdatedText, $status->latestRelease->version ?? '');
     }
 
+    /**
+     * Of all releases since the installed one: the latest release can be a regular one, although an earlier one that is
+     * missing as well contains security fixes. The absence of security fixes is not stated, as it depends on the type that
+     * get.typo3.org lists for each release.
+     */
+    public function securityFixesText(InstalledVersionStatus $status): string
+    {
+        return $this->labelService->format(match (true) {
+            $status->isMissingSecurityFixes === true => 'status.withSecurityFixes',
+            $status->isMissingSecurityFixes === null => 'status.securityFixesUnknown',
+            default => 'status.withBugFixes',
+        });
+    }
+
     public function remainingDaysText(int $remainingDays): string
     {
         return $this->labelService->format('status.remainingDays', $this->settings->remainingDaysText, $remainingDays);

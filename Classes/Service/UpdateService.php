@@ -259,14 +259,15 @@ readonly class UpdateService
     }
 
     /**
-     * Only needed for an update of the installed version that is not a security release itself, and only once per
-     * latest release. Fetching all releases instead would transfer far more data every day.
+     * Only needed for an update of the installed version that is not a security release itself. Fetched together with
+     * each latest release, as the type of an earlier release can be corrected afterwards. Fetching all releases instead
+     * would transfer far more data every day.
      *
      * @throws ApiException
      */
     private function fetchLatestSecurityRelease(float $startedAt): void
     {
-        $latestRelease = $this->latestReleaseWithoutSecurityCheck();
+        $latestRelease = $this->updateThatIsNoSecurityRelease();
         if (!$latestRelease instanceof Release) {
             return;
         }
@@ -279,26 +280,35 @@ readonly class UpdateService
             throw new ApiException($message, 1796939686, $exception);
         }
         $securityVersion = $rawRelease !== null ? $this->createRelease($rawRelease, $majorVersionKey)->version : null;
+        $previousCheck = $this->storage->getSecurityReleaseCheck();
+        if ($securityVersion === null && $previousCheck?->majorVersionKey === $majorVersionKey && $previousCheck->securityVersion !== null) {
+            $message = sprintf('Unexpected API response: No security release of TYPO3 %s, although one is stored.', $majorVersionKey);
+            throw new ApiException($message, 1798200003);
+        }
 
         $this->storage->setSecurityReleaseCheck(new SecurityReleaseCheck($majorVersionKey, $latestRelease->version, $securityVersion));
     }
 
     /**
-     * The stored latest release of the installed major version, if it is an update without known security fixes and
-     * its latest security release has not been fetched yet.
+     * The stored latest release of the installed major version, if it is an update, but no security release itself.
      */
-    private function latestReleaseWithoutSecurityCheck(): ?Release
+    private function updateThatIsNoSecurityRelease(): ?Release
     {
-        $majorVersionKey = $this->installedMajorKey();
-        $latestRelease = $this->storage->getLatestRelease($majorVersionKey);
+        $latestRelease = $this->storage->getLatestRelease($this->installedMajorKey());
         if (!$latestRelease instanceof Release
             || $latestRelease->isSecurityRelease === true
             || version_compare($this->typo3Version->getVersion(), $latestRelease->version, '>=')
         ) {
             return null;
         }
-        $check = $this->storage->getSecurityReleaseCheck();
-        return $check instanceof SecurityReleaseCheck && $check->isFor($majorVersionKey, $latestRelease->version) ? null : $latestRelease;
+        return $latestRelease;
+    }
+
+    private function isSecurityReleaseCheckMissing(): bool
+    {
+        $latestRelease = $this->updateThatIsNoSecurityRelease();
+        return $latestRelease instanceof Release
+            && $this->storage->getSecurityReleaseCheck()?->isFor($this->installedMajorKey(), $latestRelease->version) !== true;
     }
 
     /**
@@ -469,7 +479,7 @@ readonly class UpdateService
             || !$this->storage->hasReleaseInformation($this->typo3Version->getVersion())
             || $this->storage->includesSupportedVersions() !== $this->settings->fetchSupportedVersions
             // e.g. after fetching the latest security release failed
-            || $this->latestReleaseWithoutSecurityCheck() instanceof Release;
+            || $this->isSecurityReleaseCheckMissing();
     }
 
     /**

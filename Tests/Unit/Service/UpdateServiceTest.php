@@ -990,15 +990,79 @@ final class UpdateServiceTest extends UnitTestCase
     }
 
     #[Test]
-    public function latestSecurityReleaseIsOnlyFetchedOncePerLatestRelease(): void
+    public function latestSecurityReleaseIsNotFetchedWhileDataIsCurrent(): void
     {
         $apiClient = $this->mockApiClient();
-        $this->storeCurrentData('14.3.11', releaseAge: 86400, latestType: 'regular');
+        $this->storeCurrentData('14.3.11', latestType: 'regular');
         $this->storage->setSecurityReleaseCheck(new SecurityReleaseCheck('14', '14.3.12', '14.3.10'));
-        $apiClient->expects($this->once())->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.12', 'regular'));
+        $this->storage->markPageCacheAsFlushed();
+        $apiClient->expects($this->never())->method('fetchLatestRelease');
         $apiClient->expects($this->never())->method('fetchLatestSecurityRelease');
 
+        self::assertSame(UpdateResult::Current, $this->createSubject('14.3.11')->update());
+    }
+
+    /**
+     * The type of a release between the installed and the latest one can be corrected afterwards.
+     */
+    #[Test]
+    public function latestSecurityReleaseIsFetchedAgainTogetherWithTheLatestRelease(): void
+    {
+        $apiClient = $this->mockApiClient();
+        $this->storeCurrentData('14.3.10', releaseAge: 86400, latestType: 'regular');
+        $this->storage->setSecurityReleaseCheck(new SecurityReleaseCheck('14', '14.3.12', '14.3.9'));
+        $apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.12', 'regular'));
+        $apiClient->expects($this->once())->method('fetchLatestSecurityRelease')->with('14')->willReturn($this->releaseFixture('14.3.11'));
+
+        self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.10')->update());
+
+        self::assertEquals(new SecurityReleaseCheck('14', '14.3.12', '14.3.11'), $this->storage->getSecurityReleaseCheck());
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(): null}>
+     */
+    public static function failedSecurityRecheckDataProvider(): iterable
+    {
+        yield 'request fails' => [static fn(): never => throw new ApiException('timeout', 1)];
+        yield 'empty list, although a security release is known' => [static fn(): null => null];
+    }
+
+    /**
+     * Otherwise a wrong answer would turn a missing security fix into a harmless update.
+     *
+     * @param \Closure(): null $fetchLatestSecurityRelease
+     */
+    #[Test]
+    #[DataProvider('failedSecurityRecheckDataProvider')]
+    public function knownSecurityReleaseIsKeptIfFetchingItAgainFails(\Closure $fetchLatestSecurityRelease): void
+    {
+        $this->storeCurrentData('14.3.10', releaseAge: 86400, latestType: 'regular');
+        $check = new SecurityReleaseCheck('14', '14.3.12', '14.3.11');
+        $this->storage->setSecurityReleaseCheck($check);
+        $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.12', 'regular'));
+        $this->apiClient->method('fetchLatestSecurityRelease')->willReturnCallback($fetchLatestSecurityRelease);
+
+        try {
+            $this->createSubject('14.3.10')->update();
+            self::fail('ApiException expected');
+        } catch (ApiException) {
+        }
+
+        self::assertEquals($check, $this->storage->getSecurityReleaseCheck());
+        self::assertSame(strtotime(self::NOW), $this->storage->getLatestReleasesFetchedAt());
+    }
+
+    #[Test]
+    public function missingSecurityReleaseIsNoErrorAfterAnUpgradeToANewMajorVersion(): void
+    {
+        $this->storeCurrentData('14.3.11', releaseAge: 86400, latestType: 'regular');
+        $this->storage->setSecurityReleaseCheck(new SecurityReleaseCheck('13', '13.4.41', '13.4.40'));
+        $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.12', 'regular'));
+        $this->apiClient->method('fetchLatestSecurityRelease')->willReturn(null);
+
         self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.11')->update());
+        self::assertEquals(new SecurityReleaseCheck('14', '14.3.12', null), $this->storage->getSecurityReleaseCheck());
     }
 
     #[Test]

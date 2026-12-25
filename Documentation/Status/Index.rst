@@ -48,6 +48,15 @@ With a :confval:`releaseRefreshInterval <release-refresh-interval>` of more than
 12 hours, this happens after two intervals. See :ref:`updating-outdated` for the
 causes.
 
+This also replaces an available update without security fixes: a security
+release may have been published since the last check, just as if the installed
+version was up to date then. Whoever postponed the update on purpose sees that
+this decision is based on outdated data. The update is still mentioned in the
+tooltip and in the dropdown.
+
+An update with security fixes stays red, as they are missing in any case. The
+same applies to an update that could not be checked for security fixes yet.
+
 ..  _status-delay:
 
 Delay of new releases
@@ -107,13 +116,21 @@ core does:
     latest release, so no further request is needed.
 *   **The latest release is a regular one:** the command
     :ref:`update-status:update <updating-command>` fetches the latest security
-    release, once per latest release. Red if the installed version is older
+    release each time it fetches the latest release, as get.typo3.org can
+    correct the type of a release. Red if the installed version is older
     than the latest security release, otherwise orange.
 
 Without an update, no security release is needed.
 
+The extension relies on the types that get.typo3.org lists. They are rarely
+wrong, but 11.5.0, for example, is listed as a regular release although it fixed
+vulnerabilities. Orange is therefore no guarantee that an update contains no
+security fixes.
+
 As long as the latest security release is unknown, e.g. because the request
 failed, the update is shown in red. In case of doubt, the warning is stronger.
+The tooltip in the header and the message in the dropdown then say that this
+could not be checked yet.
 
 The release numbers don't tell whether a release lies between the installed
 and the latest one, as TYPO3 skips numbers: there is no 13.4.38. The list of all

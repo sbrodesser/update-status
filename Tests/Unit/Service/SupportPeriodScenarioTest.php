@@ -65,21 +65,21 @@ final class SupportPeriodScenarioTest extends UnitTestCase
         yield 'superseded sprint release before the LTS release' => [
             '14.1.0', '14.2.0', 'before the LTS release', '2026-12-05',
             ['danger: status.outdated 14.2.0', 'danger: status.noSecuritySupport 14'],
-            ['ERROR: 14.2.0', 'message ERROR: status.outdated 14.2.0', 'message ERROR: status.noSecuritySupport 14'],
+            ['ERROR: 14.2.0', 'NOTICE: status.lastFetchTime', 'message ERROR: status.outdated 14.2.0<br>status.securityFixesUnknown', 'message ERROR: status.noSecuritySupport 14'],
             ['updateStatusSupport ERROR: report.support.ended'],
             null,
         ];
         yield 'sprint release during regular support of the LTS version' => [
             '14.2.0', '14.3.12', 'LTS with ELTS', '2027-01-01',
             ['danger: status.outdated 14.3.12', 'danger: status.noSecuritySupport 14'],
-            ['ERROR: 14.3.12', 'message ERROR: status.outdated 14.3.12', 'message ERROR: status.noSecuritySupport 14'],
+            ['ERROR: 14.3.12', 'NOTICE: status.lastFetchTime', 'message ERROR: status.outdated 14.3.12<br>status.securityFixesUnknown', 'message ERROR: status.noSecuritySupport 14'],
             ['updateStatusSupport ERROR: report.support.ended'],
             null,
         ];
         yield 'sprint release during ELTS of the LTS version' => [
             '14.2.0', '14.3.12', 'LTS with ELTS', '2030-01-01',
             ['danger: status.outdated 14.3.12', 'danger: status.noSecuritySupport 14'],
-            ['ERROR: 14.3.12', 'message ERROR: status.outdated 14.3.12', 'message ERROR: status.noSecuritySupport 14'],
+            ['ERROR: 14.3.12', 'NOTICE: status.lastFetchTime', 'message ERROR: status.outdated 14.3.12<br>status.securityFixesUnknown', 'message ERROR: status.noSecuritySupport 14'],
             ['updateStatusSupport ERROR: report.support.ended'],
             null,
         ];
@@ -122,7 +122,7 @@ final class SupportPeriodScenarioTest extends UnitTestCase
             yield 'LTS version with update, ' . $period => [
                 '14.3.11', '14.3.12', 'LTS with ELTS', $today,
                 ['danger: status.outdated 14.3.12', $header],
-                ['ERROR: 14.3.12', 'message ERROR: status.outdated 14.3.12', $dropdown],
+                ['ERROR: 14.3.12', 'NOTICE: status.lastFetchTime', 'message ERROR: status.outdated 14.3.12<br>status.securityFixesUnknown', $dropdown],
                 [$report],
                 $days,
             ];
@@ -131,7 +131,7 @@ final class SupportPeriodScenarioTest extends UnitTestCase
         yield 'update without security fixes' => [
             '14.3.11', '14.3.12', 'LTS with ELTS', '2029-03-31',
             ['warning: status.outdated 14.3.12', 'success: status.remainingDays 91'],
-            ['WARNING: 14.3.12', 'message WARNING: status.outdated 14.3.12', 'NOTICE: status.remainingDays 91'],
+            ['WARNING: 14.3.12', 'NOTICE: status.lastFetchTime', 'message WARNING: status.outdated 14.3.12<br>status.withBugFixes', 'NOTICE: status.remainingDays 91'],
             ['updateStatusSupport OK: report.support.remainingDays 91'],
             91,
             '14.3.11',
@@ -139,7 +139,7 @@ final class SupportPeriodScenarioTest extends UnitTestCase
         yield 'update with an older security release in between' => [
             '14.3.10', '14.3.12', 'LTS with ELTS', '2029-03-31',
             ['danger: status.outdated 14.3.12', 'success: status.remainingDays 91'],
-            ['ERROR: 14.3.12', 'message ERROR: status.outdated 14.3.12', 'NOTICE: status.remainingDays 91'],
+            ['ERROR: 14.3.12', 'NOTICE: status.lastFetchTime', 'message ERROR: status.outdated 14.3.12<br>status.withSecurityFixes', 'NOTICE: status.remainingDays 91'],
             ['updateStatusSupport OK: report.support.remainingDays 91'],
             91,
             '14.3.11',
@@ -147,7 +147,7 @@ final class SupportPeriodScenarioTest extends UnitTestCase
         yield 'update without security fixes during ELTS' => [
             '14.3.11', '14.3.12', 'LTS with ELTS', '2029-07-01',
             ['warning: status.outdated 14.3.12', $elts[0]],
-            ['WARNING: 14.3.12', 'message WARNING: status.outdated 14.3.12', $elts[1]],
+            ['WARNING: 14.3.12', 'NOTICE: status.lastFetchTime', 'message WARNING: status.outdated 14.3.12<br>status.withBugFixes', $elts[1]],
             [$elts[2]],
             -1,
             '14.3.11',

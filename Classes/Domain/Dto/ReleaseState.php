@@ -18,7 +18,10 @@ enum ReleaseState
 {
     /** No latest release is known */
     case Unknown;
-    /** Up to date with the stored data, but the last check is too long ago */
+    /**
+     * The last check is too long ago, so a security release can have been published since then: whether the installed
+     * version was up to date or only missed updates without security fixes makes no difference
+     */
     case Unverified;
     case UpToDate;
     /** Up to date, but without regular support, so "up to date" would play down the warning */

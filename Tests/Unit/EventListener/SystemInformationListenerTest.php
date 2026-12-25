@@ -124,20 +124,58 @@ final class SystemInformationListenerTest extends UnitTestCase
     }
 
     /**
+     * @return iterable<string, array{bool|null, InformationStatus, string}>
+     */
+    public static function securityFixesDataProvider(): iterable
+    {
+        yield 'with security fixes' => [true, InformationStatus::ERROR, 'status.withSecurityFixes'];
+        yield 'without security fixes' => [false, InformationStatus::WARNING, 'status.withBugFixes'];
+        yield 'not checked yet' => [null, InformationStatus::ERROR, 'status.securityFixesUnknown'];
+    }
+
+    /**
      * Without any message, the core states that the system is fully operational.
      */
     #[Test]
-    public function updateWithoutSecurityFixesAddsWarningMessage(): void
-    {
+    #[DataProvider('securityFixesDataProvider')]
+    public function updateAddsMessageThatTellsWhetherSecurityFixesAreMissing(
+        ?bool $isMissingSecurityFixes,
+        InformationStatus $expectedStatus,
+        string $expectedHint,
+    ): void {
         $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
-        $toolbarItem->expects($this->once())->method('addSystemMessage')->with('status.outdated 14.3.12', InformationStatus::WARNING);
+        $toolbarItem->expects($this->once())->method('addSystemMessage')->with('status.outdated 14.3.12<br>' . $expectedHint, $expectedStatus);
 
-        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createStatusWithoutMissingSecurityFixes())
+        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createOutdatedStatus($isMissingSecurityFixes))
             ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
     }
 
+    /**
+     * The known update is still mentioned, but it is unknown whether it is the latest one.
+     */
     #[Test]
-    public function lastFetchIsLeftOutIfAnUpdateIsAvailable(): void
+    public function updateWithoutSecurityFixesIsShownAsUnknownStatusIfDataIsOutdated(): void
+    {
+        $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
+        $toolbarItem->expects($this->once())->method('addSystemInformation')->with(
+            'dropdown.latestRelease',
+            '14.3.12 – status.unknown 24.12.2026',
+            'actions-exclamation-circle',
+            InformationStatus::WARNING,
+        );
+        $toolbarItem->expects($this->once())->method('addSystemMessage')
+            ->with('status.unknown 24.12.2026<br>status.outdated 14.3.12', InformationStatus::WARNING);
+        $settings = new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, showRemainingDays: false);
+
+        $this->createSubject($settings, $this->createOutdatedStatus(false, true))
+            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
+    }
+
+    /**
+     * If the command no longer runs, a newer release can have been published since the last fetch.
+     */
+    #[Test]
+    public function lastFetchIsShownIfAnUpdateIsAvailable(): void
     {
         $titles = [];
         $toolbarItem = self::createStub(SystemInformationToolbarItem::class);
@@ -145,10 +183,10 @@ final class SystemInformationListenerTest extends UnitTestCase
             $titles[] = $title;
         });
 
-        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createStatusWithoutMissingSecurityFixes())
+        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createOutdatedStatus(false))
             ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
 
-        self::assertSame(['dropdown.latestRelease', 'dropdown.securitySupport'], $titles);
+        self::assertSame(['dropdown.latestRelease', 'dropdown.lastFetch', 'dropdown.securitySupport'], $titles);
     }
 
     /**
@@ -207,7 +245,7 @@ final class SystemInformationListenerTest extends UnitTestCase
         yield 'update' => [
             new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, outdatedText: $html),
             self::createStatus('14.3.11', 900),
-            '&lt;img src=x onerror=alert(1)&gt; 14.3.12',
+            '&lt;img src=x onerror=alert(1)&gt; 14.3.12<br>status.securityFixesUnknown',
         ];
         yield 'no support' => [
             new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, warningText: $html),
@@ -229,7 +267,7 @@ final class SystemInformationListenerTest extends UnitTestCase
         $this->createSubject($settings, $status)->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
     }
 
-    private function createStatusWithoutMissingSecurityFixes(): InstalledVersionStatus
+    private function createOutdatedStatus(?bool $isMissingSecurityFixes, bool $isDataOutdated = false): InstalledVersionStatus
     {
         return new InstalledVersionStatus(
             '14.3.11',
@@ -237,7 +275,8 @@ final class SystemInformationListenerTest extends UnitTestCase
             new Release('14.3.12', new \DateTimeImmutable('2026-11-17')),
             null,
             900,
-            isMissingSecurityFixes: false,
+            outdatedCheckAt: $isDataOutdated ? new \DateTimeImmutable('2026-12-24 14:00:00') : null,
+            isMissingSecurityFixes: $isMissingSecurityFixes,
             releasesFetchedAt: new \DateTimeImmutable('2026-12-24 14:00:00'),
         );
     }

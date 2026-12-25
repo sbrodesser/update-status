@@ -50,8 +50,8 @@ The command sends up to three requests. Normally:
         -   Once a week, see
             :confval:`majorRefreshInterval <major-refresh-interval>`
     *   -   Latest security release
-        -   Only if an update is available whose latest release is no security
-            release, and only once per latest release, see
+        -   Together with the latest release, but only if an update is available
+            whose latest release is no security release, see
             :ref:`status-security-updates`
 
 After a TYPO3 update, the command requests the latest release at its next run,

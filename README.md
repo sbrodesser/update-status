@@ -41,7 +41,7 @@ vendor/bin/typo3 update-status:update
 
 It only sends requests when the stored data is outdated: by default the latest release every three hours and the support periods once a week, with one request each. Until the first successful run, administrators see a hint in the backend instead of the status.
 
-If the API can't be reached, the stored data stays in use and the next attempt follows an hour later, or after 5 minutes if no data is stored yet. Until an update succeeds, the scheduler task stays marked as failed. After a day without a successful update, whatever the reason, the backend shows a warning instead of "Up to date".
+If the API can't be reached, the stored data stays in use and the next attempt follows an hour later, or after 5 minutes if no data is stored yet. Until an update succeeds, the scheduler task stays marked as failed. After a day without a successful update, whatever the reason, the backend shows a warning instead of "Up to date" or an update without security fixes.
 
 The requests contain the installed TYPO3 major version, but no other data about the site.
 

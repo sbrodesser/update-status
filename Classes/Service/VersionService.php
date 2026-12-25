@@ -57,7 +57,9 @@ class VersionService
         $isUpToDate = match ($status->releaseState()) {
             ReleaseState::UpToDate, ReleaseState::UpToDateWithoutSupport => true,
             ReleaseState::Outdated, ReleaseState::OutdatedWithoutSecurityFixes => false,
-            ReleaseState::Unknown, ReleaseState::Unverified => null,
+            // A known update stays missing, whatever has been published since an outdated check
+            ReleaseState::Unverified => $status->isUpToDate() === false ? false : null,
+            ReleaseState::Unknown => null,
         };
         // A security release may have been published since an outdated check
         $isMissingSecurityFixes = $status->outdatedCheckAt instanceof \DateTimeImmutable && $status->isMissingSecurityFixes === false

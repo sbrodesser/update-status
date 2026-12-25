@@ -76,12 +76,21 @@ readonly class BackendBadgeBuilder
     private function releaseBadge(InstalledVersionStatus $status): ?array
     {
         return match ($status->releaseState()) {
-            ReleaseState::Unverified => ['text' => $this->texts->unknownText($status), 'state' => self::STATE_WARNING],
+            ReleaseState::Unverified => $this->unverifiedBadge($status),
             ReleaseState::UpToDate => $this->upToDateBadge($status),
-            ReleaseState::Outdated => ['text' => $this->texts->outdatedText($status), 'state' => self::STATE_DANGER],
-            ReleaseState::OutdatedWithoutSecurityFixes => ['text' => $this->texts->outdatedText($status), 'state' => self::STATE_WARNING],
+            ReleaseState::Outdated => $this->outdatedBadge($status, self::STATE_DANGER),
+            ReleaseState::OutdatedWithoutSecurityFixes => $this->outdatedBadge($status, self::STATE_WARNING),
             ReleaseState::Unknown, ReleaseState::UpToDateWithoutSupport => null,
         };
+    }
+
+    /**
+     * @return array{text: string, state: string, tooltip?: string}
+     */
+    private function unverifiedBadge(InstalledVersionStatus $status): array
+    {
+        $badge = ['text' => $this->texts->unknownText($status), 'state' => self::STATE_WARNING];
+        return $status->isUpToDate() === false ? $badge + ['tooltip' => $this->texts->outdatedText($status)] : $badge;
     }
 
     /**
@@ -94,6 +103,18 @@ readonly class BackendBadgeBuilder
         $badge = ['text' => $this->texts->upToDateText(), 'state' => self::STATE_SUCCESS];
         $tooltip = $this->texts->lastFetchText($status);
         return $tooltip === null ? $badge : $badge + ['tooltip' => $tooltip];
+    }
+
+    /**
+     * The tooltip explains the color. The time shows that a newer release can be missing, e.g. if the command no longer
+     * runs.
+     *
+     * @return array{text: string, state: string, tooltip: string}
+     */
+    private function outdatedBadge(InstalledVersionStatus $status, string $state): array
+    {
+        $tooltip = rtrim($this->texts->securityFixesText($status) . "\n" . $this->texts->lastFetchText($status));
+        return ['text' => $this->texts->outdatedText($status), 'state' => $state, 'tooltip' => $tooltip];
     }
 
     /**
