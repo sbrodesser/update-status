@@ -121,8 +121,14 @@ Possible causes:
     Don't forget to use `--force` if the last request was within
     the :confval:`retryInterval <retry-interval>`.
 
-If only the request for the latest release fails, administrators see
-:ref:`"Latest version unknown" <display-hints>` instead of the status.
+The latest release of the installed major version is requested and stored first.
+So an available update is shown even if a later request fails, e.g. the one for
+the support periods. The command still fails then and repeats the requests after
+the :confval:`retryInterval <retry-interval>`.
+
+If only the request for the latest release fails and none is stored yet,
+administrators see :ref:`"Latest version unknown" <display-hints>` instead of
+the status.
 
 An answer without a latest release for a major version whose latest release is
 already stored counts as an error, too, as a major version doesn't lose its

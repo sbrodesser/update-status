@@ -86,9 +86,25 @@ readonly class UpdateService
                 return UpdateResult::WaitingForRetry;
             }
             $this->storage->startAttempt($now->getTimestamp());
-            $majorVersionsChanged = $updateMajorVersions && $this->fetchMajorVersions($now);
-            $releasesChanged = $this->fetchLatestReleases($now, $startedAt);
-            $releasesChanged = $this->fetchLatestSecurityRelease($startedAt) || $releasesChanged;
+            // The installed major version comes first, so no error of the other requests hides an available update
+            $installedRelease = null;
+            $error = null;
+            try {
+                $installedRelease = $this->requestLatestRelease($this->installedMajorKey());
+                $releasesChanged = $installedRelease instanceof Release && $this->storeInstalledRelease($installedRelease, $now);
+                $releasesChanged = $this->fetchLatestSecurityRelease($startedAt) || $releasesChanged;
+            } catch (ApiException $exception) {
+                $error = $exception;
+            }
+            try {
+                $majorVersionsChanged = $updateMajorVersions && $this->fetchMajorVersions($now, $startedAt);
+            } catch (ApiException $exception) {
+                $error ??= $exception;
+            }
+            if ($error instanceof ApiException) {
+                throw $error;
+            }
+            $releasesChanged = $this->fetchLatestReleases($installedRelease, $now, $startedAt) || $releasesChanged;
             $this->storage->clearError();
             return UpdateResult::Updated;
         } catch (ApiException $exception) {
@@ -98,7 +114,7 @@ readonly class UpdateService
             throw $exception;
         } finally {
             $locker->release();
-            // The major versions can be stored even if fetching the latest releases failed
+            // Data can be stored even if one of the requests failed
             if ($majorVersionsChanged || $releasesChanged) {
                 $this->cacheManager->flushCachesInGroupByTag('pages', VersionService::CACHE_TAG);
             }
@@ -133,8 +149,9 @@ readonly class UpdateService
      * @return bool Whether the stored major versions changed
      * @throws ApiException
      */
-    private function fetchMajorVersions(\DateTimeImmutable $now): bool
+    private function fetchMajorVersions(\DateTimeImmutable $now, float $startedAt): bool
     {
+        $this->assertWithinMaxDuration($startedAt);
         $rawMajorVersions = $this->apiClient->fetchMajorVersions();
         if (count($rawMajorVersions) > self::MAX_MAJOR_VERSIONS_IN_RESPONSE) {
             $message = sprintf('Unexpected API response: More than %d major versions.', self::MAX_MAJOR_VERSIONS_IN_RESPONSE);
@@ -152,28 +169,61 @@ readonly class UpdateService
     }
 
     /**
+     * @return Release|ReleaseNotFoundException|null Null if the endpoint lists no release for the major version
+     * @throws ApiException
+     */
+    private function requestLatestRelease(string $majorVersionKey): Release|ReleaseNotFoundException|null
+    {
+        try {
+            $rawRelease = $this->apiClient->fetchLatestRelease($majorVersionKey);
+        } catch (ReleaseNotFoundException $exception) {
+            return $exception;
+        }
+        return $rawRelease !== null ? $this->createRelease($rawRelease, $majorVersionKey) : null;
+    }
+
+    /**
+     * Stored without "includesSupportedVersions", so the releases of the other major versions are fetched by the next
+     * run if their requests fail. Until then, their stored releases are kept.
+     *
+     * @return bool Whether the stored releases changed
+     */
+    private function storeInstalledRelease(Release $release, \DateTimeImmutable $now): bool
+    {
+        $latestReleases = $this->settings->fetchSupportedVersions
+            ? array_map(static fn(Release $storedRelease): array => $storedRelease->toArray(), $this->storage->getLatestReleases())
+            : [];
+        $latestReleases[$this->installedMajorKey()] = $release->toArray();
+        return $this->storage->setLatestReleases($latestReleases, $this->typo3Version->getVersion(), $now->getTimestamp());
+    }
+
+    /**
+     * @param Release|ReleaseNotFoundException|null $installedRelease Result of the request for the installed major version
      * @return bool Whether the stored releases changed
      * @throws ApiException
      */
-    private function fetchLatestReleases(\DateTimeImmutable $now, float $startedAt): bool
+    private function fetchLatestReleases(Release|ReleaseNotFoundException|null $installedRelease, \DateTimeImmutable $now, float $startedAt): bool
     {
         $ltsMajorVersions = $this->storedLtsMajorVersions();
         $latestReleases = $this->storedReleasesOfUnsupportedVersions($ltsMajorVersions, $now);
         $majorVersionKeys = $this->majorVersionKeysToFetch($ltsMajorVersions, $now);
         $notFoundMajorVersionKeys = [];
         foreach ($majorVersionKeys as $majorVersionKey) {
-            $this->assertWithinMaxDuration($startedAt);
-            try {
-                $rawRelease = $this->apiClient->fetchLatestRelease($majorVersionKey);
-            } catch (ReleaseNotFoundException) {
+            if ($majorVersionKey === $this->installedMajorKey()) {
+                $release = $installedRelease;
+            } else {
+                $this->assertWithinMaxDuration($startedAt);
+                $release = $this->requestLatestRelease($majorVersionKey);
+            }
+            if ($release instanceof ReleaseNotFoundException) {
                 $notFoundMajorVersionKeys[] = $majorVersionKey;
                 continue;
             }
-            if ($rawRelease === null) {
+            if (!$release instanceof Release) {
                 $this->assertNoStoredRelease($majorVersionKey);
                 continue;
             }
-            $latestReleases[$majorVersionKey] = $this->createRelease($rawRelease, $majorVersionKey)->toArray();
+            $latestReleases[$majorVersionKey] = $release->toArray();
         }
         $this->assertLatestReleaseEndpointExists($majorVersionKeys, $notFoundMajorVersionKeys);
         array_walk($notFoundMajorVersionKeys, $this->assertNoStoredRelease(...));

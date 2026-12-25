@@ -170,11 +170,11 @@ suggest that everything is fine, so it is not shown then. If the support has
 ended, the warning "This system no longer receives security updates!" is shown
 in addition to the hint, as it applies whatever the latest release is.
 
-The command :ref:`update-status:update <updating-command>` fetches the support
-data and the latest release with separate requests and stores the support data
-first. get.typo3.org is often slow, so the second request may :ref:`time out
-<updating-errors>` although the first one succeeded. This happens in two
-situations:
+The command :ref:`update-status:update <updating-command>` fetches the latest
+release and the support data with separate requests and stores each result
+separately. get.typo3.org is often slow, so the request for the latest release
+may :ref:`time out <updating-errors>` although the one for the support data
+succeeds. This happens in two situations:
 
 *   **On the first run:** the support data is stored, but the latest release has
     never been fetched.

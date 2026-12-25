@@ -368,6 +368,74 @@ final class UpdateServiceTest extends UnitTestCase
         self::assertSame('14.3.12', $this->storage->getLatestRelease('14')?->version);
     }
 
+    /**
+     * A new security release must be shown even if the support periods can't be fetched, e.g. because of an unexpected entry.
+     */
+    #[Test]
+    public function failedMajorVersionsKeepTheInstalledMajorVersionUpToDate(): void
+    {
+        $this->storeCurrentData('14.3.12', majorAge: 604800, releaseAge: 86400);
+        $this->apiClient->method('fetchMajorVersions')->willReturn([...$this->majorVersionsFixture(), ['version' => 15.0, 'maintained_until' => null]]);
+        $this->apiClient->method('fetchLatestRelease')->willReturnCallback($this->releaseOf14('14.3.13'));
+        $subject = $this->createSubject('14.3.12');
+
+        try {
+            $subject->update();
+            self::fail('ApiException expected');
+        } catch (ApiException $exception) {
+            self::assertSame(1764504106, $exception->getCode());
+        }
+
+        self::assertSame('14.3.13', $this->storage->getLatestRelease('14')?->version);
+        self::assertSame(strtotime(self::NOW), $this->storage->getLatestReleasesFetchedAt());
+        self::assertSame('14.3', $this->storage->getMajorVersion('14')?->ltsVersion);
+        self::assertSame(UpdateResult::WaitingForRetry, $subject->update());
+    }
+
+    #[Test]
+    public function failedReleaseOfAnotherMajorVersionKeepsTheInstalledOneUpToDateAndIsRetried(): void
+    {
+        $this->storeCurrentData('14.3.12', releaseAge: 86400, includesSupportedVersions: true);
+        $storedReleases = ['14' => $this->releaseFixture('14.3.12'), '13' => $this->releaseFixture('13.4.40')];
+        $this->storage->setLatestReleases($storedReleases, '14.3.12', strtotime(self::NOW) - 86400, true);
+        $this->apiClient->method('fetchLatestRelease')->willReturnCallback(
+            fn(string $majorVersion): array => $majorVersion === '13'
+                ? throw new ApiException('timeout', 1)
+                : $this->releaseFixture($majorVersion . '.3.13')
+        );
+
+        try {
+            $this->createSubject('14.3.12', fetchSupportedVersions: true)->update();
+            self::fail('ApiException expected');
+        } catch (ApiException $exception) {
+            self::assertSame('timeout', $exception->getMessage());
+        }
+
+        self::assertSame('14.3.13', $this->storage->getLatestRelease('14')?->version);
+        self::assertSame('13.4.40', $this->storage->getLatestRelease('13')?->version);
+
+        $this->apiClient = self::createStub(Typo3ApiClient::class);
+        $this->apiClient->method('fetchLatestRelease')->willReturnCallback(
+            fn(string $majorVersion): array => $this->releaseFixture($majorVersion . '.4.99')
+        );
+        $subject = $this->createSubject('14.3.12', fetchSupportedVersions: true);
+        self::assertSame(UpdateResult::WaitingForRetry, $subject->update());
+        $this->storage->setLastErrorAt(strtotime(self::NOW) - 3600);
+        self::assertSame(UpdateResult::Updated, $subject->update());
+        self::assertSame('13.4.99', $this->storage->getLatestRelease('13')?->version);
+    }
+
+    #[Test]
+    public function errorOfTheInstalledMajorVersionIsReportedFirst(): void
+    {
+        $this->apiClient->method('fetchLatestRelease')->willThrowException(new ApiException('latest release', 1));
+        $this->apiClient->method('fetchMajorVersions')->willThrowException(new ApiException('major versions', 2));
+        $this->expectException(ApiException::class);
+        $this->expectExceptionMessage('latest release');
+
+        $this->createSubject('14.3.12')->update();
+    }
+
     #[Test]
     public function invalidApiResponseIsNotStored(): void
     {
@@ -727,11 +795,11 @@ final class UpdateServiceTest extends UnitTestCase
     public function updateIsAbortedIfTheRequestsTakeTooLong(): void
     {
         $apiClient = $this->mockApiClient();
-        $apiClient->method('fetchMajorVersions')->willReturnCallback(function (): array {
+        $apiClient->method('fetchLatestRelease')->willReturnCallback(function (): array {
             usleep(20000);
-            return $this->majorVersionsFixture();
+            return $this->releaseFixture('14.3.12');
         });
-        $apiClient->expects($this->never())->method('fetchLatestRelease');
+        $apiClient->expects($this->never())->method('fetchMajorVersions');
         $this->expectException(ApiException::class);
         $this->expectExceptionCode(1796299207);
 
