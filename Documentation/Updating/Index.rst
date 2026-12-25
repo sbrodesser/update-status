@@ -22,7 +22,8 @@ Command
 Run it regularly, e.g. every hour, with the scheduler task
 :guilabel:`Execute console commands` or as a cron job. It only fetches data that
 is outdated, so running it more often than the refresh intervals doesn't send
-more requests.
+more requests. All intervals count as passed up to a minute early, so a cron job
+that starts a few seconds earlier than the last time doesn't skip a run.
 
 If the API can't be reached, the command fails with exit code 1. It also fails
 without sending requests until the :confval:`retryInterval <retry-interval>` has

@@ -41,6 +41,7 @@ readonly class UpdateService
      */
     private const MAX_MAJOR_VERSIONS_IN_RESPONSE = 100;
     private const RETRY_INTERVAL_WITHOUT_DATA = 300;
+    private const INTERVAL_TOLERANCE = 60;
     private const MAX_ERROR_MESSAGE_LENGTH = 500;
 
     public function __construct(
@@ -428,28 +429,37 @@ readonly class UpdateService
             $retryInterval = min($retryInterval, self::RETRY_INTERVAL_WITHOUT_DATA);
         }
         $lastErrorAt = $this->storage->getLastErrorAt();
-        return $lastErrorAt > 0 && $now->getTimestamp() - $lastErrorAt < $retryInterval;
+        return $lastErrorAt > 0 && !$this->hasPassed($retryInterval, $lastErrorAt, $now);
     }
 
     private function isMajorVersionDataStale(\DateTimeImmutable $now): bool
     {
-        $age = $now->getTimestamp() - $this->storage->getMajorVersionsFetchedAt();
-        if ($age >= $this->settings->majorRefreshInterval) {
+        $fetchedAt = $this->storage->getMajorVersionsFetchedAt();
+        if ($this->hasPassed($this->settings->majorRefreshInterval, $fetchedAt, $now)) {
             return true;
         }
         // e.g. after a TYPO3 major upgrade; the retry interval keeps unknown (development) majors from fetching on every call
         $isInstalledMajorVersionKnown = $this->storage->getMajorVersion($this->installedMajorKey()) instanceof MajorVersionData;
-        return !$isInstalledMajorVersionKnown && $age >= $this->settings->retryInterval;
+        return !$isInstalledMajorVersionKnown && $this->hasPassed($this->settings->retryInterval, $fetchedAt, $now);
     }
 
     private function isReleaseDataStale(\DateTimeImmutable $now): bool
     {
-        $age = $now->getTimestamp() - $this->storage->getLatestReleasesFetchedAt();
-        return $age >= $this->settings->releaseRefreshInterval
+        return $this->hasPassed($this->settings->releaseRefreshInterval, $this->storage->getLatestReleasesFetchedAt(), $now)
             || !$this->storage->hasReleaseInformation($this->typo3Version->getVersion())
             || $this->storage->includesSupportedVersions() !== $this->settings->fetchSupportedVersions
             // e.g. after fetching the latest security release failed
             || $this->latestReleaseWithoutSecurityCheck() instanceof Release;
+    }
+
+    /**
+     * The tolerance keeps an hourly cron job that starts a few seconds earlier than before from skipping an hour. A
+     * later timestamp was stored with a wrong clock and would prevent all requests until then.
+     */
+    private function hasPassed(int $interval, int $timestamp, \DateTimeImmutable $now): bool
+    {
+        $age = $now->getTimestamp() - $timestamp;
+        return $age >= $interval - self::INTERVAL_TOLERANCE || $age < -self::INTERVAL_TOLERANCE;
     }
 
     private function installedMajorKey(): string

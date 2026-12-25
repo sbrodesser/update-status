@@ -103,6 +103,67 @@ final class UpdateServiceTest extends UnitTestCase
         self::assertSame('14.3.13', $this->storage->getLatestRelease('14')?->version);
     }
 
+    /**
+     * @return iterable<string, array{int, int, UpdateResult}>
+     */
+    public static function refreshIntervalDataProvider(): iterable
+    {
+        yield 'releases, more than a minute before the interval' => [0, 10739, UpdateResult::Current];
+        yield 'releases, hourly cron job that starts two seconds earlier' => [0, 10798, UpdateResult::Updated];
+        yield 'major versions, more than a minute before the interval' => [604739, 0, UpdateResult::Current];
+        yield 'major versions, hourly cron job that starts two seconds earlier' => [604798, 0, UpdateResult::Updated];
+    }
+
+    /**
+     * Otherwise an hourly cron job would often fetch the data an hour later than configured.
+     */
+    #[Test]
+    #[DataProvider('refreshIntervalDataProvider')]
+    public function updateFetchesDataUpToAMinuteBeforeTheRefreshInterval(int $majorAge, int $releaseAge, UpdateResult $expected): void
+    {
+        $this->storeCurrentData('14.3.12', $majorAge, $releaseAge);
+        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $this->apiClient->method('fetchLatestRelease')->willReturnCallback($this->releaseOf14('14.3.12'));
+
+        self::assertSame($expected, $this->createSubject('14.3.12')->update());
+    }
+
+    /**
+     * @return iterable<string, array{int, int, UpdateResult}>
+     */
+    public static function futureTimestampDataProvider(): iterable
+    {
+        yield 'major versions, one year' => [-31536000, 0, UpdateResult::Updated];
+        yield 'releases, one year' => [0, -31536000, UpdateResult::Updated];
+        yield 'both, clocks of two servers differ slightly' => [-60, -60, UpdateResult::Current];
+    }
+
+    /**
+     * Otherwise nothing would be fetched until that date.
+     */
+    #[Test]
+    #[DataProvider('futureTimestampDataProvider')]
+    public function updateFetchesDataStoredWithAWrongClock(int $majorAge, int $releaseAge, UpdateResult $expected): void
+    {
+        $this->storeCurrentData('14.3.12', $majorAge, $releaseAge);
+        $this->apiClient->method('fetchMajorVersions')->willReturn($this->majorVersionsFixture());
+        $this->apiClient->method('fetchLatestRelease')->willReturnCallback($this->releaseOf14('14.3.12'));
+        $subject = $this->createSubject('14.3.12');
+
+        self::assertSame($expected, $subject->update());
+        self::assertSame(UpdateResult::Current, $subject->update());
+    }
+
+    #[Test]
+    public function errorStoredWithAWrongClockDoesNotPreventRequests(): void
+    {
+        $this->storeCurrentData('14.3.12', releaseAge: 86400);
+        $this->storage->startAttempt(strtotime(self::NOW) + 31536000);
+        $this->apiClient->method('fetchLatestRelease')->willReturnCallback($this->releaseOf14('14.3.12'));
+
+        self::assertSame(UpdateResult::Updated, $this->createSubject('14.3.12')->update());
+    }
+
     #[Test]
     public function updateFetchesLatestReleasesAfterTypo3Update(): void
     {
@@ -160,7 +221,8 @@ final class UpdateServiceTest extends UnitTestCase
      */
     public static function installedMajorVersionDataProvider(): iterable
     {
-        yield 'unknown, before the retry interval' => [13, 3599, UpdateResult::Current];
+        yield 'unknown, before the retry interval' => [13, 3539, UpdateResult::Current];
+        yield 'unknown, up to a minute before the retry interval' => [13, 3540, UpdateResult::Updated];
         yield 'unknown, after the retry interval' => [13, 3600, UpdateResult::Updated];
         yield 'known, after the retry interval' => [14, 3600, UpdateResult::Current];
     }
@@ -309,9 +371,11 @@ final class UpdateServiceTest extends UnitTestCase
      */
     public static function retryDataProvider(): iterable
     {
-        yield 'no data, after less than 5 minutes' => [false, 299, UpdateResult::WaitingForRetry];
-        yield 'no data, after 5 minutes' => [false, 300, UpdateResult::Updated];
+        yield 'no data, after less than 4 minutes' => [false, 239, UpdateResult::WaitingForRetry];
+        yield 'no data, after 4 minutes' => [false, 240, UpdateResult::Updated];
         yield 'outdated data, after 5 minutes' => [true, 300, UpdateResult::WaitingForRetry];
+        yield 'outdated data, more than a minute before the retry interval' => [true, 3539, UpdateResult::WaitingForRetry];
+        yield 'outdated data, hourly cron job that starts two seconds earlier' => [true, 3598, UpdateResult::Updated];
         yield 'outdated data, after the retry interval' => [true, 3600, UpdateResult::Updated];
     }
 
@@ -360,7 +424,7 @@ final class UpdateServiceTest extends UnitTestCase
         $this->apiClient = self::createStub(Typo3ApiClient::class);
         $this->apiClient->method('fetchLatestRelease')->willReturn($this->releaseFixture('14.3.12'));
         $subject = $this->createSubject('14.3.12');
-        $this->storage->setLastErrorAt(strtotime(self::NOW) - $retryInterval + 1);
+        $this->storage->setLastErrorAt(strtotime(self::NOW) - $retryInterval + 61);
         self::assertSame(UpdateResult::WaitingForRetry, $subject->update());
 
         $this->storage->setLastErrorAt(strtotime(self::NOW) - $retryInterval);

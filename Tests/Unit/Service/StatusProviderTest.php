@@ -183,6 +183,8 @@ final class StatusProviderTest extends UnitTestCase
         yield 'stored daily interval, more than 2 days' => [2 * 86400 + 1, 86400, true];
         yield 'twice the refresh interval' => [10 * 86400, 5 * 86400, false];
         yield 'more than twice the refresh interval' => [10 * 86400 + 1, 5 * 86400, true];
+        yield 'fetched with a slightly fast clock' => [-60, 10800, false];
+        yield 'fetched with a wrong clock' => [-86400 - 1, 10800, true];
     }
 
     /**

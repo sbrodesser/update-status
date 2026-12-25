@@ -134,7 +134,8 @@ readonly class StatusProvider
         $fetchedAt = $this->storage->getLatestReleasesFetchedAt();
         $maxAge = max(self::MAX_DATA_AGE, 2 * $this->settings->releaseRefreshInterval);
         $now = $this->now();
-        return $now->getTimestamp() - $fetchedAt > $maxAge ? $now->setTimestamp($fetchedAt) : null;
+        // A later time was stored with a wrong clock
+        return abs($now->getTimestamp() - $fetchedAt) > $maxAge ? $now->setTimestamp($fetchedAt) : null;
     }
 
     /**
