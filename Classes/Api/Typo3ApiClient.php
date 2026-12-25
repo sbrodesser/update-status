@@ -29,6 +29,7 @@ readonly class Typo3ApiClient
     private const LATEST_RELEASE_ENDPOINT = 'major/{major}/release/latest';
     private const LATEST_SECURITY_RELEASE_ENDPOINT = 'major/{major}/release/latest/security';
     private const MAX_RESPONSE_BYTES = 1048576;
+    private const PROXY_ERROR = 'cURL error 5:';
 
     public function __construct(
         // RequestFactory creates a client and thus a connection per request, which takes seconds if the API is slow
@@ -100,8 +101,7 @@ readonly class Typo3ApiClient
                 'sink' => new DroppingStream(Utils::streamFor(), self::MAX_RESPONSE_BYTES),
             ]);
         } catch (GuzzleException|\InvalidArgumentException $exception) {
-            $message = sprintf('Request to "%s" failed: %s', $url, $exception->getMessage());
-            throw new ApiException($message, 1796134225, $exception);
+            throw $this->createTransportException($url, $exception);
         }
 
         $statusCode = $response->getStatusCode();
@@ -125,5 +125,18 @@ readonly class Typo3ApiClient
             throw new ApiException(sprintf('Response of "%s" is an empty JSON object.', $url), 1796299204);
         }
         return $data;
+    }
+
+    /**
+     * Older Guzzle versions include the password of the proxy in its error message. As the previous exception is logged
+     * as well, it is only added to other errors.
+     */
+    private function createTransportException(string $url, \Throwable $exception): ApiException
+    {
+        if (str_starts_with($exception->getMessage(), self::PROXY_ERROR)) {
+            $message = sprintf('Request to "%s" failed: %s The proxy can\'t be resolved or its address is invalid.', $url, self::PROXY_ERROR);
+            return new ApiException($message, 1798200002);
+        }
+        return new ApiException(sprintf('Request to "%s" failed: %s', $url, $exception->getMessage()), 1796134225, $exception);
     }
 }

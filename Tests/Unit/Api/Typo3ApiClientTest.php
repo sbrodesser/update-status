@@ -91,6 +91,34 @@ final class Typo3ApiClientTest extends UnitTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function proxyErrorDataProvider(): iterable
+    {
+        yield 'invalid port' => ["cURL error 5: Unsupported proxy syntax in 'http://user:my#s3cr3t@proxy:8080': Port number was not a decimal number"];
+        yield 'older libcurl' => ['cURL error 5: Could not resolve proxy: s3cr3t@proxy'];
+    }
+
+    /**
+     * Older Guzzle versions don't remove the password from the message. It is stored, logged and sent by email. The
+     * previous exception would be logged as well.
+     */
+    #[Test]
+    #[DataProvider('proxyErrorDataProvider')]
+    public function passwordOfTheProxyIsNotPartOfTheError(string $message): void
+    {
+        $this->httpClient->method('request')->willThrowException(new ConnectException($message, new Request('https://api.example.org/', 'GET')));
+
+        try {
+            $this->createSubject()->fetchLatestRelease('13');
+            self::fail('ApiException expected');
+        } catch (ApiException $exception) {
+            self::assertStringContainsString('cURL error 5:', $exception->getMessage());
+            self::assertStringNotContainsString('s3cr3t', (string)$exception);
+        }
+    }
+
     #[Test]
     public function requestWrapsMalformedUrlErrorsInApiException(): void
     {

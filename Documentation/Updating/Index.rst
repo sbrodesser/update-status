@@ -117,6 +117,9 @@ Possible causes:
 *   A firewall blocks outgoing requests to get.typo3.org.
 *   The server needs a proxy, which is not set in
     :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`.
+*   The address of the proxy is wrong ("cURL error 5"). Special characters in
+    its password, e.g. `#`, `/` or `@`, must be URL-encoded. The error message
+    doesn't contain the address, as it can include the password.
 *   get.typo3.org is slow. Increase the :confval:`httpTimeout <http-timeout>`.
     Don't forget to use `--force` if the last request was within
     the :confval:`retryInterval <retry-interval>`.
