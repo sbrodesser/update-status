@@ -134,6 +134,42 @@ final class VersionServiceTest extends UnitTestCase
         self::assertSame($version === '14.3.12', $installedVersion->isUpToDate);
     }
 
+    /**
+     * @return iterable<string, array{string, bool|null, bool|null}>
+     */
+    public static function outdatedSecurityFixesDataProvider(): iterable
+    {
+        yield 'update with security fixes available' => ['14.3.11', true, true];
+        yield 'only updates without security fixes were available' => ['14.3.11', false, null];
+        yield 'unknown' => ['14.3.11', null, null];
+        yield 'was up to date' => ['14.3.12', false, null];
+    }
+
+    /**
+     * A security release can have been published since the last check, but missing security fixes stay missing.
+     */
+    #[Test]
+    #[DataProvider('outdatedSecurityFixesDataProvider')]
+    public function missingSecurityFixesAreNotRuledOutByOutdatedData(string $version, ?bool $isMissingSecurityFixes, ?bool $expected): void
+    {
+        $release = new Release('14.3.12', new \DateTimeImmutable('2026-11-17'));
+        $status = new InstalledVersionStatus(
+            $version,
+            '14',
+            $release,
+            null,
+            null,
+            outdatedCheckAt: new \DateTimeImmutable('2026-11-01'),
+            isMissingSecurityFixes: $isMissingSecurityFixes,
+        );
+
+        $installedVersion = $this->createSubject($status)->getInstalledVersion();
+
+        self::assertNotNull($installedVersion);
+        self::assertSame($expected, $installedVersion->isMissingSecurityFixes);
+        self::assertSame($version === '14.3.12' ? null : false, $installedVersion->isUpToDate);
+    }
+
     #[Test]
     public function majorVersionContainsSupportPeriods(): void
     {

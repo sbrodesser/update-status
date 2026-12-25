@@ -141,7 +141,8 @@ InstalledVersion
     between the installed and the latest release, see
     :ref:`status-security-updates`. The type of the latest release alone
     doesn't tell this. :php:`false` if the installed version is up to date,
-    :php:`null` if unknown
+    :php:`null` if unknown, e.g. because the last successful check is too long
+    ago. If security fixes were already missing then, it stays :php:`true`
 
 ..  _developer-dto-major-version:
 

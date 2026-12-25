@@ -59,6 +59,10 @@ class VersionService
             ReleaseState::Outdated, ReleaseState::OutdatedWithoutSecurityFixes => false,
             ReleaseState::Unknown, ReleaseState::Unverified => null,
         };
+        // A security release may have been published since an outdated check
+        $isMissingSecurityFixes = $status->outdatedCheckAt instanceof \DateTimeImmutable && $status->isMissingSecurityFixes === false
+            ? null
+            : $status->isMissingSecurityFixes;
         $supportEnd = $status->supportEnd;
 
         return new InstalledVersion(
@@ -66,7 +70,7 @@ class VersionService
             $status->latestRelease?->version,
             $isUpToDate,
             $supportEnd instanceof \DateTimeImmutable ? $this->calculator->supportPeriod($supportEnd, $this->now()) : null,
-            $status->isMissingSecurityFixes,
+            $isMissingSecurityFixes,
         );
     }
 
