@@ -166,9 +166,9 @@ requests, set it in :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`.
     :type: integer
     :default: `3600`
 
-    Seconds to wait after a failed request. Default: one hour, minimum: 5
+    Seconds to wait after a failed request. Default: one hour, minimum: five
     minutes (300), maximum: one day (86400). As long as no data is stored, e.g.
-    after the installation, the wait time is 5 minutes.
+    after the installation, the wait time is five minutes.
 
 ..  confval:: httpTimeout
     :name: http-timeout

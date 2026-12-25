@@ -107,7 +107,7 @@ The API can't be reached
 
 The stored data stays in use, and the next attempt follows after the
 :confval:`retryInterval <retry-interval>`. As long as no data is stored, it
-follows after 5 minutes. Errors are written to the TYPO3 log.
+follows after five minutes. Errors are written to the TYPO3 log.
 
 The scheduler task is marked as failed until an update succeeds. The backend
 only shows a warning after a day, as get.typo3.org is sometimes slow for a
@@ -119,7 +119,7 @@ Possible causes:
 *   The server needs a proxy, which is not set in
     :php:`$GLOBALS['TYPO3_CONF_VARS']['HTTP']['proxy']`.
 *   The address of the proxy is wrong ("cURL error 5"). Special characters in
-    its password, e.g. `#`, `/` or `@`, must be URL-encoded. The error message
+    its password, e.g. `#`, `/`, or `@`, must be URL-encoded. The error message
     doesn't contain the address, as it can include the password.
 *   get.typo3.org is slow. Increase the :confval:`httpTimeout <http-timeout>`.
     Don't forget to use `--force` if the last request was within
@@ -134,9 +134,8 @@ If only the request for the latest release fails and none is stored yet,
 administrators see :ref:`"Latest version unknown" <display-hints>` instead of
 the status.
 
-An answer without a latest release for a major version whose latest release is
-already stored counts as an error, too, as a major version doesn't lose its
-releases. The stored release stays in use.
+If the API returns no latest release for a major version although one is already
+stored, this counts as an error. The stored release stays in use.
 
 ..  _updating-privacy:
 

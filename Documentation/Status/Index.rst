@@ -81,11 +81,11 @@ keeps showing the old status and its time.
 
 For a severe vulnerability, this can be too long. A shorter interval reduces the
 delay to one or two hours, but someone still has to open the backend to see the
-update. The extension also only checks the TYPO3 core, not the installed
+update. The extension also only checks the TYPO3 Core, not the installed
 extensions.
 
 So it doesn't replace the `TYPO3 Security Bulletins
-<https://typo3.org/community/teams/security>`__, which cover the core and
+<https://typo3.org/community/teams/security>`__, which cover the Core and
 extensions. Subscribe to them and act on them right away.
 
 ..  _status-security-updates:
@@ -93,7 +93,7 @@ extensions. Subscribe to them and act on them right away.
 Security updates
 ================
 
-Like the status report of the TYPO3 core, the extension shows an available
+Like the status report of the TYPO3 Core, the extension shows an available
 update in orange and only turns it red if the installation misses security
 fixes. A release with bugfixes only is no emergency, and if every update were
 red, the warning would lose its meaning.
@@ -110,7 +110,7 @@ missing. It only says whether this release itself is a security release:
 Here the latest release is a regular one, but the installation also misses the
 security fixes of 13.4.40. So if an update is available, the extension checks
 whether any release since the installed one contains security fixes, as the
-core does:
+Core does:
 
 *   **The latest release is a security release:** red. The type is part of the
     latest release, so no further request is needed.
@@ -132,29 +132,24 @@ failed, the update is shown in red. In case of doubt, the warning is stronger.
 The tooltip in the header and the message in the dropdown then say that this
 could not be checked yet.
 
-The release numbers don't tell whether a release lies between the installed
-and the latest one, as TYPO3 skips numbers: there is no 13.4.38. The list of all
-releases of a major version would answer the question with one request, but it
-contains every release with checksums: about 10 to 30 KB per major version and
-day, growing with each release, instead of about 0.5 KB for the latest release.
-
 ..  _status-elts:
 
 ELTS
 ====
 
 ELTS (`Extended Long Term Support
-<https://typo3.com/services/extended-support-elts>`__) is paid support by
-TYPO3 GmbH after the end of regular support of an LTS version. ELTS releases
+<https://typo3.com/products-services/extended-support-elts>`__) is paid support
+by TYPO3 GmbH after the end of regular support of an LTS version. ELTS releases
 are only available with an ELTS contract.
 
 The extension can't see whether an installation has a contract, and the
 installed release doesn't tell reliably either: a regular release can fix a
 severe vulnerability during the ELTS period, a new installation may not have
 installed an ELTS release yet, and a contract may have ended. Remaining days
-until the end of ELTS would promise support that may not exist, and "No more
-security updates" would be wrong for installations with a contract. So instead
-of the remaining days, the extension shows until when ELTS is available.
+until the end of ELTS would promise support that may not exist, and "This system
+no longer receives security updates!" would be wrong for installations with a
+contract. So instead of the remaining days, the extension shows until when ELTS
+is available.
 "Up to date" is left out in this period, even if the latest release is
 installed, but an available update is still shown.
 
@@ -165,11 +160,11 @@ Sprint releases
 
 Before the LTS version of a major version is released, each sprint release
 only gets security updates until the next one, e.g. 14.1 until 14.2. So the
-warning "No more security updates" is shown together with the available update
-if the installed minor version is older than the LTS version or than the latest
-sprint release, e.g. for 14.2.0 once 14.3 LTS is released. ELTS is only
-available for the LTS version, so the ELTS notice is not shown for these
-versions.
+warning "This system no longer receives security updates!" is shown together
+with the available update if the installed minor version is older than the LTS
+version or than the latest sprint release, e.g. for 14.2.0 once 14.3 LTS is
+released. ELTS is only available for the LTS version, so the ELTS notice is not
+shown for these versions.
 
 The latest sprint release before the LTS version, e.g. 14.2.0 before 14.3 is
 released, shows the update status without remaining support, as no end of
@@ -201,7 +196,7 @@ succeeds. This happens in two situations:
 
 The display stays until a later run fetches the latest release. After an error,
 the next attempt follows after the :confval:`retryInterval <retry-interval>`, on
-the first run already after 5 minutes. If the warning doesn't go away, run the
-command manually to see the error, and increase the :confval:`httpTimeout
+the first run already after five minutes. If the warning doesn't go away, run
+the command manually to see the error, and increase the :confval:`httpTimeout
 <http-timeout>` if the request times out. As long as a latest release is stored,
 a failed request doesn't cause this warning: the stored data stays in use.

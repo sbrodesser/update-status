@@ -30,26 +30,27 @@ Update Status
     <https://typo3.org/community/teams/security>`__ and act on them right away.
     :ref:`Details <status-delay>`
 
-    **Beta:** How the extension determines updates, security releases and
+    **Beta:** How the extension determines updates, security releases, and
     support periods has not been reviewed by a member of the TYPO3 Core or
     Security Team yet. Feedback is welcome in the `issue tracker
     <https://github.com/sbrodesser/update-status/issues>`__.
 
 Updates are important, but they can be easily forgotten (or ignored): a site
-keeps working without them, and only the status report of the core
-(:guilabel:`System > Reports > Status`) shows that one is available, if
-someone opens it. It doesn't show when support ends until it has ended.
+keeps working without them, and only the status report of the Core
+(:guilabel:`Administration > Reports > Status Report`, in TYPO3 v13
+:guilabel:`System > Reports`) shows that one is available, if someone opens it.
+It doesn't show when support ends until it has ended.
 
-This extension acts as a friendly reminder to keep things up to date: it shows
-in the backend header on every page whether an update is available and how
-long the installed version is still supported, and adds the support period to
-the :ref:`status report <notification-report>`.
+The Update Status extension (update_status) acts as a friendly reminder to keep
+things up to date. It shows in the backend header on every page whether an
+update is available and how long the installed version is still supported. It
+also adds the support period to the :ref:`status report <notification-report>`.
 
 ..  figure:: /Images/BackendHeader.png
-    :alt: Backend header with version, update status and support
+    :alt: Backend header with version, update status, and support
 
-    Update status and remaining support next to the TYPO3 version, as shown on
-    December 9th, 2026.
+    Example of the update status and remaining support next to the TYPO3
+    version.
 
 By default, only administrators see the status. It can be
 :confval:`shown to all backend users <header-for-all-users>` as well.

@@ -56,7 +56,7 @@ Update status
 
 New releases appear :ref:`with a delay <status-delay>`. "Up to date" and "Update
 … available" with the info icon therefore show the time of the last successful
-request in a tooltip, on hover, on touch or with the keyboard:
+request in a tooltip, on hover, on touch, or with the keyboard:
 
 ..  figure:: /Images/UpToDateTooltip.png
     :alt: Tooltip of the info icon with date and time of the last check
@@ -81,7 +81,7 @@ the format of the backend user's language, e.g. "Apr 30, 2030" in English or
 configuration <configuration-texts>`. The screenshots are from TYPO3 v14. In
 v13, the icons look slightly different.
 
-How each state is determined, e.g. for security updates, ELTS or sprint
+How each state is determined, e.g. for security updates, ELTS, or sprint
 releases, is explained in :ref:`How the status is determined <status>`.
 
 ..  _display-support:
@@ -109,12 +109,12 @@ The days count until the installation stops receiving free updates, see
             changed with
             :confval:`warningThresholdDays <warning-threshold-days>`.
     *   -   ..  image:: /Images/StateElts.png
-                :alt: Blue icon: Paid ELTS support until Jun 30, 2032
+                :alt: Blue icon: Paid ELTS support available until Jun 30, 2032
                 :width: 310px
         -   Regular support has ended, but paid :ref:`ELTS <status-elts>` is
             still available for the major version.
     *   -   ..  image:: /Images/StateSupportEnded.png
-                :alt: Red icon: No more security updates
+                :alt: Red icon: This system no longer receives security updates!
                 :width: 326px
         -   ELTS has ended as well, or there is none for the major version.
             Upgrade to a newer major version. Also shown for a
