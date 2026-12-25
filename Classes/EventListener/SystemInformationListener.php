@@ -82,9 +82,14 @@ final readonly class SystemInformationListener
         if ($status->releaseState() === ReleaseState::UpToDate) {
             $this->addLastFetchEntry($toolbarItem, $status);
         }
-        if ($status->releaseState() === ReleaseState::Outdated) {
-            // Without any message, the core states that the system is fully operational
-            $toolbarItem->addSystemMessage(htmlspecialchars($this->texts->outdatedText($status)), InformationStatus::ERROR);
+        // Without any message, the core states that the system is fully operational
+        $message = match ($status->releaseState()) {
+            ReleaseState::Unverified => $this->texts->unknownText($status),
+            ReleaseState::Outdated, ReleaseState::OutdatedWithoutSecurityFixes => $this->texts->outdatedText($status),
+            default => null,
+        };
+        if ($message !== null) {
+            $toolbarItem->addSystemMessage(htmlspecialchars($message), $informationStatus);
         }
     }
 

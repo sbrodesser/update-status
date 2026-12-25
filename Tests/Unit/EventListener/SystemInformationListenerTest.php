@@ -82,6 +82,7 @@ final class SystemInformationListenerTest extends UnitTestCase
             'actions-exclamation-circle',
             InformationStatus::WARNING,
         );
+        $toolbarItem->expects($this->once())->method('addSystemMessage')->with('status.unknown 20.11.2026', InformationStatus::WARNING);
         $status = self::createStatus('14.3.12', 900, new \DateTimeImmutable('2026-11-20 12:00:00'));
 
         $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown, showRemainingDays: false), $status)
@@ -122,22 +123,32 @@ final class SystemInformationListenerTest extends UnitTestCase
         ], $entries);
     }
 
+    /**
+     * Without any message, the core states that the system is fully operational.
+     */
+    #[Test]
+    public function updateWithoutSecurityFixesAddsWarningMessage(): void
+    {
+        $toolbarItem = $this->createMock(SystemInformationToolbarItem::class);
+        $toolbarItem->expects($this->once())->method('addSystemMessage')->with('status.outdated 14.3.12', InformationStatus::WARNING);
+
+        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createStatusWithoutMissingSecurityFixes())
+            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
+    }
+
     #[Test]
     public function lastFetchIsLeftOutIfAnUpdateIsAvailable(): void
     {
-        $status = new InstalledVersionStatus(
-            '14.3.11',
-            '14',
-            new Release('14.3.12', new \DateTimeImmutable('2026-11-17')),
-            null,
-            900,
-            isMissingSecurityFixes: false,
-            releasesFetchedAt: new \DateTimeImmutable('2026-12-24 14:00:00'),
-        );
+        $titles = [];
+        $toolbarItem = self::createStub(SystemInformationToolbarItem::class);
+        $toolbarItem->method('addSystemInformation')->willReturnCallback(static function (string $title) use (&$titles): void {
+            $titles[] = $title;
+        });
 
-        $entries = $this->collectEntries(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $status);
+        $this->createSubject(new ExtensionSettings(backendDisplay: BackendDisplay::Dropdown), $this->createStatusWithoutMissingSecurityFixes())
+            ->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
 
-        self::assertSame(['dropdown.latestRelease', 'dropdown.securitySupport'], array_keys($entries));
+        self::assertSame(['dropdown.latestRelease', 'dropdown.securitySupport'], $titles);
     }
 
     /**
@@ -216,6 +227,19 @@ final class SystemInformationListenerTest extends UnitTestCase
         $toolbarItem->expects($this->once())->method('addSystemMessage')->with($expected, InformationStatus::ERROR);
 
         $this->createSubject($settings, $status)->__invoke(new SystemInformationToolbarCollectorEvent($toolbarItem));
+    }
+
+    private function createStatusWithoutMissingSecurityFixes(): InstalledVersionStatus
+    {
+        return new InstalledVersionStatus(
+            '14.3.11',
+            '14',
+            new Release('14.3.12', new \DateTimeImmutable('2026-11-17')),
+            null,
+            900,
+            isMissingSecurityFixes: false,
+            releasesFetchedAt: new \DateTimeImmutable('2026-12-24 14:00:00'),
+        );
     }
 
     private static function createStatus(

@@ -147,9 +147,10 @@ With :confval:`backendDisplay <backend-display>` set to `dropdown` or `both`,
 the system information dropdown shows:
 
 *   **Latest version:** the latest release, with "Up to date" if it is
-    installed and supported. An available update is marked in red or orange, as
-    in the header. If the status is unknown, the entry is marked as a warning.
-    Without regular support, the latest release has no mark.
+    installed and supported. In TYPO3 v14, an available update is marked in red
+    or orange, as in the header, and an unknown status in orange. TYPO3 v13
+    doesn't mark entries. Without regular support, the latest release has no
+    mark.
 *   **Last check:** the time of the last successful request. Only shown together
     with "Up to date".
 *   **Support:** the remaining days, marked as a warning from 90 days, and the
@@ -157,6 +158,8 @@ the system information dropdown shows:
     release is unknown.
 *   An error message if an update with security fixes is available, or if it is
     unknown whether it contains any.
+*   A warning if only an update without security fixes is available, or if the
+    update status is unknown.
 *   An error message after the end of ELTS, or of regular support without ELTS,
     and for superseded sprint releases.
 *   A warning as long as no data has been fetched, or if the latest release is

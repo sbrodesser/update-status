@@ -131,7 +131,7 @@ final class SupportPeriodScenarioTest extends UnitTestCase
         yield 'update without security fixes' => [
             '14.3.11', '14.3.12', 'LTS with ELTS', '2029-03-31',
             ['warning: status.outdated 14.3.12', 'success: status.remainingDays 91'],
-            ['WARNING: 14.3.12', 'NOTICE: status.remainingDays 91'],
+            ['WARNING: 14.3.12', 'message WARNING: status.outdated 14.3.12', 'NOTICE: status.remainingDays 91'],
             ['updateStatusSupport OK: report.support.remainingDays 91'],
             91,
             '14.3.11',
@@ -147,7 +147,7 @@ final class SupportPeriodScenarioTest extends UnitTestCase
         yield 'update without security fixes during ELTS' => [
             '14.3.11', '14.3.12', 'LTS with ELTS', '2029-07-01',
             ['warning: status.outdated 14.3.12', $elts[0]],
-            ['WARNING: 14.3.12', $elts[1]],
+            ['WARNING: 14.3.12', 'message WARNING: status.outdated 14.3.12', $elts[1]],
             [$elts[2]],
             -1,
             '14.3.11',
