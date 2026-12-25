@@ -23,9 +23,10 @@ Update Status
 
 ..  important::
     **No replacement for the security bulletins:** This extension is a
-    reminder, not a security alert. It can take a day or longer until it shows
-    a new security release, and it doesn't report vulnerabilities in
-    third-party extensions at all. Subscribe to the `TYPO3 Security Bulletins
+    reminder, not a security alert. It usually takes a few hours until it shows
+    a new security release, or longer if the requests fail, and it doesn't
+    report vulnerabilities in third-party extensions at all. Subscribe to the
+    `TYPO3 Security Bulletins
     <https://typo3.org/community/teams/security>`__ and act on them right away.
     :ref:`Details <status-delay>`
 

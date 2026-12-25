@@ -4,10 +4,12 @@
 Configuration
 =============
 
-All settings are optional. Invalid values are replaced by the default, numbers
-outside the allowed range by the nearest limit. Change the settings in the
-backend module :guilabel:`Settings` under :guilabel:`Extension Configuration`,
-or in :file:`config/system/additional.php`:
+All settings are optional. Invalid values are replaced by the default. This
+includes negative numbers and, except for :confval:`warningThresholdDays
+<warning-threshold-days>`, 0. Other numbers outside the allowed range are
+replaced by the nearest limit. Change the settings in the backend module
+:guilabel:`Settings` under :guilabel:`Extension Configuration`, or in
+:file:`config/system/additional.php`:
 
 ..  code-block:: php
     :caption: config/system/additional.php
