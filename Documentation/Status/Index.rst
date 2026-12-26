@@ -20,7 +20,7 @@ bugfixes* only security fixes and fixes of critical bugs. Together, they form
 the regular support of the LTS version, which may be followed by paid
 :ref:`ELTS <status-elts>`.
 
-"Days of updates" counts until the end of the priority bugfixes, as the
+"Days of regular support" counts until the end of the priority bugfixes, as the
 installation receives free updates until then.
 
 ..  _status-up-to-date:

@@ -60,7 +60,7 @@ request in a tooltip, on hover, on touch, or with the keyboard:
 
 ..  figure:: /Images/UpToDateTooltip.png
     :alt: Tooltip of the info icon with date and time of the last check
-    :width: 486px
+    :width: 458px
 
 If an update is available, the tooltip also tells whether it contains security
 fixes. This includes all releases since the installed one, see
@@ -73,7 +73,7 @@ fixes. This includes all releases since the installed one, see
 
 ..  figure:: /Images/UpdateTooltip.png
     :alt: Tooltip of an update: security fixes and time of the last check
-    :width: 500px
+    :width: 545px
 
 Development versions such as `15.0.0-dev` have no status. Dates are shown in
 the format of the backend user's language, e.g. "Apr 30, 2030" in English or
@@ -99,12 +99,12 @@ The days count until the installation stops receiving free updates, see
     *   -   Display
         -   Meaning
     *   -   ..  image:: /Images/StateSupport.png
-                :alt: Green icon: 933 days of updates
-                :width: 153px
+                :alt: Green icon: 933 days of regular support
+                :width: 201px
         -   The installed version has regular support.
     *   -   ..  image:: /Images/StateSupportEnding.png
-                :alt: Orange icon: 60 days of updates
-                :width: 146px
+                :alt: Orange icon: 60 days of regular support
+                :width: 193px
         -   Regular support ends in 90 days or less. The number of days can be
             changed with
             :confval:`warningThresholdDays <warning-threshold-days>`.

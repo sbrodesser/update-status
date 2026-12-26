@@ -61,7 +61,7 @@ final class LabelServiceTest extends FunctionalTestCase
             'Update status unknown, last check: 2026-11-20',
             'Update-Status unbekannt, letzte Prüfung: 2026-11-20',
         ];
-        yield 'remaining days' => ['status.remainingDays', 90, '90 days of updates', 'Noch 90 Tage Updates'];
+        yield 'remaining days' => ['status.remainingDays', 90, '90 days of regular support', '90 Tage regulärer Support'];
         yield 'ELTS available' => [
             'status.eltsAvailable',
             '30.04.2030',

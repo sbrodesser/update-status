@@ -37,8 +37,8 @@
 				<target>Update-Status unbekannt, letzte Prüfung: %s</target>
 			</trans-unit>
 			<trans-unit id="status.remainingDays" resname="status.remainingDays">
-				<source>%d days of updates</source>
-				<target>Noch %d Tage Updates</target>
+				<source>%d days of regular support</source>
+				<target>%d Tage regulärer Support</target>
 			</trans-unit>
 			<trans-unit id="status.eltsAvailable" resname="status.eltsAvailable">
 				<source>Paid ELTS support available until %s</source>

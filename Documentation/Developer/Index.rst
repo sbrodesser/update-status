@@ -48,7 +48,7 @@ Example
         <f:if condition="{majorVersion.ltsSupport.isActive}">
             <f:then>
                 {majorVersion.title}:
-                {majorVersion.ltsSupport.remainingDays} days of updates
+                {majorVersion.ltsSupport.remainingDays} days of regular support
             </f:then>
             <f:else>{majorVersion.title}: Support has ended</f:else>
         </f:if>

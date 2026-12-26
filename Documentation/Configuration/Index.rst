@@ -46,9 +46,9 @@ Backend
     :type: boolean
     :default: `1`
 
-    Shows the remaining days of updates until the end of the :ref:`priority
-    bugfixes <status-phases>` of the TYPO3 version, and the :ref:`end of ELTS
-    <status-elts>` after that.
+    Shows the remaining days of regular support until the end of the
+    :ref:`priority bugfixes <status-phases>` of the TYPO3 version, and the
+    :ref:`end of ELTS <status-elts>` after that.
 
     The warning after the end of support is always shown.
 
@@ -104,7 +104,7 @@ interpreted. Texts with more than 200 characters are ignored.
     :type: string
     :default: (empty)
 
-    Replaces "%d days of updates". `%d` is the number of days.
+    Replaces "%d days of regular support". `%d` is the number of days.
 
 ..  confval:: warningText
     :name: warning-text

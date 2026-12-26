@@ -25,7 +25,7 @@ This extension puts both next to the TYPO3 version in the backend header, where 
 *Example of the update status and remaining support next to the TYPO3 version.*
 
 - **Up to date**, with the time of the last successful request in a tooltip, or **Update *x.y.z* available**, in red if security fixes are missing, otherwise in orange
-- ***n* days of updates**, after the end of regular support **Paid ELTS support available until *date***, then **This system no longer receives security updates!**
+- ***n* days of regular support**, after that **Paid ELTS support available until *date***, then **This system no longer receives security updates!**
 
 ## How it works
 
